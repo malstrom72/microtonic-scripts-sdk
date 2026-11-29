@@ -294,7 +294,7 @@ Object.assign(jsConsole, {
 			var answer = display(
 				"Another Microtonic instance is currently serving the JSConsole bridge.\n\n"
 					+ "Take it over? The other instance will stop serving the bridge.",
-				'warning', 'ok cancel', 'cancel');
+				'warning', 'ok cancel');
 			if (answer != 'ok') {
 				print("Bridge left with the other instance.");
 				return;
