@@ -121,7 +121,7 @@ when nothing else fits.
 **Raster resources ship at 2x.** PNG resources are referenced by base name in `.cushy` (`image: "myGraphic"` or
 `image: { name: "myGraphic" }`); Microtonic resolves the file and scales it to the current zoom and DPI. Provide a high-resolution
 master named `<base>_x2.png`, the convention the shipped resources use, where nearly every built-in PNG exists only as
-`_x2`. Microtonic 3.3.4 chooses by the window's pixel density: the plain `<base>.png` when one point is one screen
+`_x2`. Microtonic chooses by the window's pixel density: the plain `<base>.png` when one point is one screen
 pixel, `_x2` above that, and `<base>_x4.png` above two pixels per point. A missing size falls back to one that exists,
 so an `_x2` master alone works everywhere; add an `_x4` master when the image must stay sharp at high zoom on a
 high-DPI screen. Vector (`vector` / IVG) graphics and `caption` text scale cleanly at any zoom and sidestep the resolution
