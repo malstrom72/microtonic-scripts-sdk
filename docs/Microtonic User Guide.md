@@ -1,6 +1,6 @@
-![Image](Microtonic%20User%20Guide_artifacts/image_000000_2e1f9abc4d4f8fbd1a929a952bf4645b95085164e3989d5966cfdf021fa71ac2.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_000.png)
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000001_c2c015aa3f4cacf2513d49f3e79956b7edaf7b29d8943839fc8da247d55735a1.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_001.png)
 
 version 3.3.4
 
@@ -97,7 +97,7 @@ The morph data, all patterns, and global parameters together constitute a Progra
 
 The main window of Microtonic is  divided into four sections with a Toolbar at the top containing a Program Selector , Sound Morph , and more. The top area is the Preset  Section with  the Preset  Browser and  channel  buttons.  Below  this,  you have the Drum Patch Section where the currently selected channel's drum patch parameters are visible. At the bottom, you have the Pattern Section and the Global Section (including the master volume control of Microtonic ) .
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000002_5dd06e3567f35dd4eb366ba871c7de3084184400dda7b753ca037eb7ae638f99.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_002.png)
 
 ## Menus
 
@@ -119,7 +119,7 @@ You can right-click any knob, fader, or button in Microtonic to  open a small me
 
 The Toolbar contains the Program Selector , Sound Morph ,  various buttons, and the Midi Drag icon.
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000003_354ddfa4a77a964e14fb192ab00062df232becc1bc19763d8f1f1794f20f00f5.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_003.png)
 
 ## MIDI Drag
 
@@ -177,13 +177,13 @@ The Optimize  For  PO-32 button attempts  to  minimize  'voice  stealing'  by re
 
 Finally,  some  features  are  not  available or work differently in PO-32 compared to Microtonic ,  e.g.,  the  choke  button,  patterns  shorter  than  16  steps,  the  exact sound of fills under high swing settings, etc. While individual  drum  sounds should  always  sound  identical,  full  patterns  can  sometimes  sound  very  different.
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000004_e27dbeb9076ffbb70df84fa73619618111f68e6db1c79968ed9332160bb04a38.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_004.png)
 
 ## Preset Section
 
 The Preset Section of Microtonic contains the preset selector and channel buttons.
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000005_9d731084dc78b3c55996ea19180c4375ef89d75fec7c9d177375f34a1f414459.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_005.png)
 
 ## Main Menu Button
 
@@ -287,7 +287,7 @@ The mutes can also be controlled from the MIDI keyboard, normally with the keys 
 
 In the middle of the main window, you have the drum patch section. This section contains all the controls for altering the drum patch of the currently selected channel.
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000006_eaebe4237417ba8fff1c0dc4bedb838b86c5d0d739159b8eb9f9b2ba5035de29.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_006.png)
 
 ## Drum Patch Selector
 
@@ -559,7 +559,7 @@ The final velocity parameter controls how MIDI velocities and accents affect the
 
 At the bottom of the window, you have the pattern editor. To the left of the pattern steps, there is a small button to show and hide the Matrix Editor.
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000007_d389ea58672f256294da00b70b60fbe302672f2d62cac90875d51f1b43ad52c6.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_007.png)
 
 ## Pattern Menu Button
 
@@ -660,7 +660,7 @@ The  length  of  the  current  pattern  is  shown  and  edited  here.  The  leng
 
 ## Global Section
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000008_cebdac9504a79397355c808197550dcb252050b4903a8559344304b4fba1c3aa.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_008.png)
 
 ## Stop Button
 
@@ -706,7 +706,7 @@ This is the final output volume for the preset. When turned down to its minimum,
 
 The matrix editor allows you to view and edit the pattern steps for all eight channels simultaneously.  Accented  and  filled  steps  are  illustrated  using  different  colors, shapes, and sizes. While clicking, you can hold down the Control Key (Alt Key on Mac) to make the steps accented or the Alt Key (Command key on Mac) to add a 'fill' to the step or a combination of both.
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000009_93d120ac135bd1185853b6c970126a8122620ed20ed1b6e4a27d6725b85a47fd.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_009.png)
 
 The channel numbers on the left serve the same purpose as the Channel Buttons , allowing you to both select and trigger drum sounds by clicking them. You can also rearrange the channel order by clicking a number, and with the mouse button held down, drag it to a new location. When the mouse button is released, the channel will be inserted into the new location, shifting other channels up or down as necessary.
 
@@ -722,7 +722,7 @@ You  can  preview  patterns  in  their  original  tempo  or  synchronized  to  t
 
 There are also options to load All data from the preset or only loading the Patches or Presets .
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000010_bacb921d20f83383b117a78b11ceb3a7e1662f2bea6ca2ed13931b884aa15ddc.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_010.png)
 
 Clicking Go To Factory Presets changes the current directory to the factory preset directory. There you will find presets sorted by packages or all presets in one big flat directory.  Clicking Go  To  User  Presets takes  you  to  the  last  place  where  you opened or saved a (non-factory) Microtonic preset.
 
@@ -738,7 +738,7 @@ Clicking Go  To  Factory  Patches changes  the  current  directory  to  the  fac
 
 The Preference Dialog is used to choose configuration settings for Microtonic . You access this dialog from the main menu (see the section Main Menu Button above) . The settings are 'global' and are used by all instances of Microtonic .
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000011_b2f077bd8ce1a146de158892532f5d7888d0ebf9572be8980c0e139c5798926d.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_011.png)
 
 ## Knob Behavior Mode
 
@@ -764,7 +764,7 @@ Lets you turn off keyboard shortcuts, allowing you to play MIDI notes with the M
 
 With  the Midi  Config  Dialog ,  you  configure  how Microtonic responds  to  and transmits MIDI data. Each instance of Microtonic has its own configuration, and the configuration is stored with your song data when you save your project.
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000012_9a9a88373bcc4bb178c5627f4863b4fda18a140f1ec45bc6bfda3c47fcaec3ff.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_012.png)
 
 ## Pattern MIDI Notes
 
@@ -1167,11 +1167,11 @@ Also, endless thanks to our marvelous beta testers (you know who you are). You d
 
 The Sonic  Charge Microtonic (a.k.a. µTONIC ) software  and  documentation  are owned and copyright by NuEdge Development 2003-2022, all rights reserved.
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000013_bd275720af5b39caaef04851c0e35ce3f0c9a57595b956e8bac7daccbb04eec2.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_013.png)
 
 Symbiosis version 1.2 - 2.0, Copyright © 2010-2022, NuEdge Development / Magnus Lidström. All rights reserved.
 
-![Image](Microtonic%20User%20Guide_artifacts/image_000014_20d729924dc15358750ca4715e77d28abe8d810917b0dbd8b14c6fae46a28453.png)
+![Image](Microtonic%20User%20Guide_artifacts/image_014.png)
 
 Steinberg  VST  PlugIn  SDK,  Copyright  Steinberg  Soft-  und  Hardware GmbH.
 
