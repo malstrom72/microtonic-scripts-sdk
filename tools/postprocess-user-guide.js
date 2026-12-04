@@ -106,6 +106,33 @@ function prunePageImages(guideDir, jsonFile) {
 	writeText(jsonFile, JSON.stringify(data, null, 2) + "\n");
 }
 
+// Docling names each picture image_NNNNNN_<64-hex hash>.png, 118 characters with the folder: deep enough in a
+// Windows checkout to pass the 260-character path limit. Rename them image_NNN.png and fix the references.
+function shortenImageNames(guideDir, files) {
+	const artifactDir = path.join(guideDir, path.basename(files[0], ".md") + "_artifacts");
+	if (!fs.existsSync(artifactDir)) {
+		return;
+	}
+
+	const renames = [];
+	for (const name of fs.readdirSync(artifactDir)) {
+		const match = name.match(/^image_(\d+)_[0-9a-f]+\.png$/);
+		if (match) {
+			const short = "image_" + String(Number(match[1])).padStart(3, "0") + ".png";
+			fs.renameSync(path.join(artifactDir, name), path.join(artifactDir, short));
+			renames.push([name, short]);
+		}
+	}
+
+	for (const file of files) {
+		let text = readText(file);
+		for (const [name, short] of renames) {
+			text = text.replace(new RegExp(escapeRegExp(name), "g"), short);
+		}
+		writeText(file, text);
+	}
+}
+
 if (process.argv.length !== 5) {
 	usage();
 }
@@ -119,3 +146,4 @@ stripPrefixFromFile(markdownFile, guidePrefix);
 stripPrefixFromFile(jsonFile, guidePrefix);
 postprocessMarkdown(markdownFile);
 prunePageImages(guideDir, jsonFile);
+shortenImageNames(guideDir, [markdownFile, jsonFile]);
