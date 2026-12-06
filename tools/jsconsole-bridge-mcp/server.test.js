@@ -239,21 +239,30 @@ test('a second server takes over the bridge and the first stands down', async fu
 	assert.equal(fb.seqs.length, 1);
 });
 
-test('a server that stood down keeps refusing after the new owner exits', async function (t) {
+test('a server that stood down takes the bridge back after the new owner exits', async function (t) {
 	const base = freshBase();
 	const first = startServer(base);
-	t.after(function () { first.kill(); cleanup(base); });
+	const fb = startFakeBridge(base, function (req) { return { value: 'r:' + req.code }; });
+	t.after(function () { fb.stop(); first.kill(); cleanup(base); });
 
 	await first.request('initialize', { capabilities: {} });
 	const second = startServer(base);
 	await second.request('initialize', { capabilities: {} });
+
+	const refused = await first.request('tools/call', { name: EVAL, arguments: { code: 'a', timeout_ms: 500 } });
+	assert.equal(refused.result.isError, true);
+	assert.match(refused.result.content[0].text, /another session took over the bridge/);
+	assert.equal(fb.seqs.length, 0);
+
 	second.endStdin();
 	await second.waitExit();
+	assert.equal(readOwner(base).pid, second.child.pid, 'the exited server leaves its owner record');
 
-	const r = await first.request('tools/call', { name: EVAL, arguments: { code: '1', timeout_ms: 500 } });
-	assert.equal(r.result.isError, true);
-	assert.match(r.result.content[0].text, /another session took over the bridge/);
-	assert.equal(fs.existsSync(path.join(base, 'request.json')), false);
+	const r = await first.request('tools/call', { name: EVAL, arguments: { code: 'b', timeout_ms: 2000 } });
+	assert.equal(r.result.isError, false);
+	assert.match(r.result.content[0].text, /value: r:b/);
+	assert.equal(readOwner(base).pid, first.child.pid);
+	assert.equal(fb.seqs.length, 1);
 });
 
 test('a server claims the bridge again if the owner file goes missing', async function (t) {
