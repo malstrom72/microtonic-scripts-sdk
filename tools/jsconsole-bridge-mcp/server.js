@@ -257,36 +257,58 @@ async function withdrawRequest(seq) {
 /*
 	Only one server may drive the bridge folder at a time, or two would overwrite each other's
 	request.json. A starting server takes over by writing its token to server-owner.json. A server
-	that finds another token there has been taken over and stands down for good: it answers tool
-	calls with an error instead of writing requests. This mirrors the console's owner token in
+	that finds another token there has been taken over and stands down: it answers tool calls with
+	an error instead of writing requests. It checks again on every call and takes the bridge back
+	once the server that took over has exited. This mirrors the console's owner token in
 	bridge.json and leaves the console protocol unchanged.
 */
 const OWNER_TOKEN = crypto.randomBytes(8).toString('hex');
 let ownerClaimed = Promise.resolve();
-let stoodDownFor = null;	// the owner record that replaced ours
+let stoodDownFor = null;	// the owner record that replaced ours, while that server runs
 
 function claimOwnership() {
 	return writeJsonAtomic('server-owner.' + process.pid + '.tmp', OWNER_PATH,
 		{ token: OWNER_TOKEN, pid: process.pid, time: Date.now() });
 }
 
-// Throws once another server has taken over. A missing or unreadable owner file is claimed again.
+// False only when the recorded server process is known to be gone.
+function ownerRunning(owner) {
+	if (typeof owner.pid !== 'number' || owner.pid === process.pid) {
+		return true;
+	}
+	try {
+		process.kill(owner.pid, 0);
+		return true;
+	} catch (e) {
+		return e.code !== 'ESRCH';
+	}
+}
+
+// Throws while another running server owns the bridge. A missing or unreadable owner file, or one
+// naming a server that has exited, is claimed again.
 async function checkOwnership() {
 	await ownerClaimed;
-	if (stoodDownFor === null) {
-		const owner = readJson(OWNER_PATH);
-		if (owner === null || typeof owner.token !== 'string') {
+	const owner = readJson(OWNER_PATH);
+	if (owner === null || typeof owner.token !== 'string') {
+		await claimOwnership();
+	} else if (owner.token !== OWNER_TOKEN) {
+		if (!ownerRunning(owner)) {
+			log('the server that took over the bridge folder (pid ' + owner.pid + ') has exited; '
+				+ 'taking it back');
 			await claimOwnership();
-		} else if (owner.token !== OWNER_TOKEN) {
+		} else {
+			if (stoodDownFor === null) {
+				log('another server took over the bridge folder; standing down');
+			}
 			stoodDownFor = owner;
-			log('another server took over the bridge folder; standing down');
+			const who = typeof owner.pid === 'number' ? ' (server pid ' + owner.pid + ')' : '';
+			throw new Error('another session took over the bridge' + who + '; nothing was sent. This '
+				+ 'server takes it back by itself once that server exits. To take it back now, stop '
+				+ 'that server\'s process, or stop this one (pid ' + process.pid + ') so the session '
+				+ 'starts a new ' + SERVER_NAME + ' server.');
 		}
 	}
-	if (stoodDownFor !== null) {
-		const who = typeof stoodDownFor.pid === 'number' ? ' (server pid ' + stoodDownFor.pid + ')' : '';
-		throw new Error('another session took over the bridge' + who + '; nothing was sent. Restart or '
-			+ 'reconnect this session\'s ' + SERVER_NAME + ' MCP server to take it back.');
-	}
+	stoodDownFor = null;
 }
 
 //

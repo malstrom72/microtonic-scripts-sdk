@@ -68,10 +68,13 @@ already handled.
 
 > **One MCP server at a time.** The server side has the same rule. Each server
 > writes its own token to `server-owner.json` when it starts, so the newest server
-> takes over the folder. A server that finds another token there stands down for
-> good: it writes no more requests, and its tools answer with an "another session
-> took over the bridge" error (`mt_status` reports `STOOD DOWN`). Restart or
-> reconnect the MCP server in a session to take the bridge back for it.
+> takes over the folder. A server that finds another token there stands down: it
+> writes no requests, and its tools answer with an "another session took over the
+> bridge" error (`mt_status` reports `STOOD DOWN`). It checks again on every call
+> and takes the bridge back once the server that took over has exited. To take it
+> back sooner, stop that server's process, or stop the stood-down server's own
+> process: the error names both pids. The session then starts a new server, which
+> takes over.
 
 ## Tools
 
