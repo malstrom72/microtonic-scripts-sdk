@@ -1,0 +1,88 @@
+/**
+ * Glyphs for the transform buttons, drawn in a 24x24 tile.
+ * @param {number} which  0 reverse, 1 rotate left, 2 rotate right, 3 invert, 4 every 2nd, 5 double time, 6 half time,
+ *                        7 humanize
+ * @param {color}  col    glyph colour
+ */
+
+format IVG-2 requires:IMPD-1
+options aa-gamma:1.8
+bounds 0,0,24,24
+
+w = {$which + 0}
+
+// Reverse: a mirror axis with a solid and a hollow triangle.
+if {$w == 0} [
+	pen $col width:1.4 dash:2,2 caps:butt
+	path svg:[M12,3 V21]
+	pen $col width:2 dash:none caps:round joints:curve
+	fill $col
+	path svg:[M3,5 L9,12 L3,19 Z]
+	fill none
+	path svg:[M21,5 L15,12 L21,19 Z]
+]
+// Rotate left.
+if {$w == 1} [
+	pen $col width:2.2 caps:round joints:curve
+	path svg:[M20,12 H9]
+	fill $col
+	path svg:[M10,7 L4,12 L10,17 Z]
+]
+// Rotate right.
+if {$w == 2} [
+	pen $col width:2.2 caps:round joints:curve
+	path svg:[M4,12 H15]
+	fill $col
+	path svg:[M14,7 L20,12 L14,17 Z]
+]
+// Invert: a circle with its left half filled.
+if {$w == 3} [
+	pen $col width:2 caps:round joints:curve
+	fill $col
+	path svg:[M12,4 A8,8 0 0 0 12,20 Z]
+	fill none
+	ELLIPSE 12,12,8
+]
+// Every 2nd: alternating solid and hollow dots.
+if {$w == 4} [
+	pen $col width:1.5
+	fill $col
+	ELLIPSE 3,12,2
+	ELLIPSE 15,12,2
+	fill none
+	ELLIPSE 9,12,2
+	ELLIPSE 21,12,2
+]
+// Double time: two beamed eighth notes.
+if {$w == 5} [
+	pen none
+	fill $col
+	ELLIPSE 6,17.5,3.5,2.7
+	ELLIPSE 17,17.5,3.5,2.7
+	fill none
+	pen $col width:2 caps:butt
+	path svg:[M8.5,17.5 V5 M19.5,17.5 V5]
+	pen $col width:3.4 caps:butt
+	path svg:[M7.5,5.7 H20.5]
+]
+// Half time: a half note.
+if {$w == 6} [
+	fill none
+	pen $col width:2.2
+	ELLIPSE 10.5,17,3.6,2.8
+	pen $col width:2.2 caps:round
+	path svg:[M14.1,16.5 V4.5]
+]
+// Humanize: a die showing five.
+if {$w == 7} [
+	pen $col width:2 caps:round joints:curve
+	fill none
+	RECT 4,4,16,16 rounded:3
+	pen none
+	fill $col
+	ELLIPSE 8,8,1.7
+	ELLIPSE 16,8,1.7
+	ELLIPSE 12,12,1.7
+	ELLIPSE 8,16,1.7
+	ELLIPSE 16,16,1.7
+]

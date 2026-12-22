@@ -40,6 +40,7 @@ const EXAMPLE_GLOBALS = {
   jsConsole: "writable",
   macroTweak: "writable",
   mixConsole: "writable",
+  patternTransformer: "writable",
   polyChain: "writable"
 };
 // ---- End of product configuration --------------------------------------------
