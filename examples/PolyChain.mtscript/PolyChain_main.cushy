@@ -26,7 +26,8 @@
 @define scriptRoot=PolyChain.mtscript
 @define script=polyChain
 
-// Row geometry. Everything sits on a 4-pixel grid so that it stays on whole pixels at every zoom level.
+// Row geometry. The step slots, brackets, playhead and input zones sit on a 4-pixel grid so that they stay on whole
+// pixels at every zoom level.
 //
 // A row is a band 276 wide and 24 high. Step i has a 16x16 slot at x = 4 + i*16 + floor(i/4)*4, y = 4 in the band;
 // the slot image draws a 10x13 cell at 3,1, which leaves a 6-pixel gap between steps and 10 between beats.
