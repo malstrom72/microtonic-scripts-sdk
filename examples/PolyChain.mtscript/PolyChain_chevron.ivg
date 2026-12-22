@@ -1,0 +1,12 @@
+/**
+ * Small down-pointing chevron that marks the Repeat button as a pop-up menu. Drawn over the whole 131x24 button, near
+ * its right edge.
+ * @param {color} color  stroke colour
+ */
+
+format IVG-2 requires:IMPD-1
+bounds 0,0,131,24
+
+fill none
+pen $color width:1.25 caps:round joints:curve
+path svg:M111.5,10.5L115.5,14.5L119.5,10.5

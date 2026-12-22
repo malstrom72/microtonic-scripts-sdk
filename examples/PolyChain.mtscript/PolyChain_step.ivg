@@ -1,12 +1,12 @@
 /**
- * One 12x16 step cell: filled rounded-rect with a thin frame.
+ * One step cell: a 10x13 rounded rect at 3,1 in a 16x16 slot (the slot carries the gap to the next step).
  * @param {color} fill   cell body colour
- * @param {color} frame  cell border colour
+ * @param {color} frame  cell border colour (same as fill for a solid cell)
  */
 
 format IVG-2 requires:IMPD-1
-bounds 0,0,12,16
+bounds 0,0,16,16
 
 fill $fill
 pen $frame width:0.75
-path svg:M1,2H11V14H1Z
+RECT 3.375,1.375,9.25,12.25 rounded:1.625
