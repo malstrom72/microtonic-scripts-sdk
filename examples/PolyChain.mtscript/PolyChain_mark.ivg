@@ -1,12 +1,13 @@
 /**
- * Loop start/end marker bracket inside a 12x16 cell.
+ * Loop start/end bracket in an 8x24 tile, as tall as a row. The upright is centred on x=4; the tile is placed so that
+ * the upright sits 3 pixels outside the loop's first or last step cell.
  * @param {color}  color  stroke colour
  * @param {string} d      SVG path for the bracket glyph
  */
 
 format IVG-2 requires:IMPD-1
-bounds 0,0,12,16
+bounds 0,0,8,24
 
 fill none
-pen $color width:1.8 caps:square joints:miter
+pen $color width:2 caps:butt joints:miter
 path svg:$d

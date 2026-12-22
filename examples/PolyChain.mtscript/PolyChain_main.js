@@ -39,7 +39,7 @@ Object.assign(polyChain, {
 	},
 	capture: {
 		execute: function() {
-			saveUndo(polyChain.captureCaption.get());
+			saveUndo("Capture Pattern " + polyChain.selectedPatternLetter());
 			polyChain.captureCurrentSource(true);
 			polyChain.generate();
 		}
@@ -283,6 +283,11 @@ Object.assign(polyChain, {
 		this.syncedOn = true;
 		this.outOfSyncOn = false;
 	},
+	stepX: function(step) {
+		// Left edge of a step within a row band, in layout pixels: 16 per step plus 4 extra after every fourth. Must
+		// match the row geometry in PolyChain_main.cushy.
+		return step * 16 + (step >> 2) * 4;
+	},
 	updatePlayheads: function() {
 		// Refresh the play-position markers once per tick (registered as a repeating
 		// autoexecs action). One getElement("visuals") drives all rows; each row's
@@ -308,21 +313,24 @@ Object.assign(polyChain, {
 			row = this.loopRows[ch];
 
 			if (chainPosition >= 0) {
-				row.playX = (row.start + (chainPosition % row.length) + 1) * 12;
+				row.playX = this.stepX(row.start + (chainPosition % row.length));
 				row.playOn = true;
 			} else {
 				row.playOn = false;
 			}
 		}
 	},
+	selectedPatternLetter: function() {
+		return String.fromCharCode(65 + selected("pattern"));
+	},
 	captureCaption: {
 		get: function() {
-			return "Capture Pattern " + String.fromCharCode(65 + selected("pattern"));
+			return "Capture pattern " + polyChain.selectedPatternLetter();
 		}
 	},
 	chainLengthControl: {
 		get: function() {
-			return "Repeat " + polyChain.chainLength + " Bars";
+			return "Repeat " + polyChain.chainLength + (polyChain.chainLength === 1 ? " bar" : " bars");
 		}
 	},
 	chainLengthValue: {
@@ -361,6 +369,10 @@ Object.assign(polyChain, {
 			this.savedUndo = false;
 			this.lastPointerIndex = 0;
 			this.cells = [ ];
+			this.startX = 0;
+			this.endX = 0;
+			this.defaultOn = true;
+			this.changedOn = false;
 			this.playX = 0;
 			this.playOn = false;
 			this.mouseIndex = new polyChain.LoopMouseIndex(this);
@@ -380,7 +392,7 @@ Object.assign(polyChain, {
 				}
 			};
 
-			for (i = 0; i < 18; ++i) {
+			for (i = 0; i < PATTERN_STEP_COUNT; ++i) {
 				this.cells[i] = 0;
 			}
 
@@ -394,40 +406,40 @@ Object.assign(polyChain, {
 		get: function() {
 			return (this.start + 1) + "-" + this.endBoundary();
 		},
-		startVisualIndex: function() {
-			return this.start;
-		},
 		endBoundary: function() {
 			return this.start + this.length;
 		},
-		endVisualIndex: function() {
-			return this.endBoundary() + 1;
-		},
 		refreshCells: function() {
-			var i;
+			// Boundaries are numbered 0 to PATTERN_STEP_COUNT: boundary b lies before step b, so the loop runs from
+			// boundary `start` to boundary `endBoundary()`. The brackets are drawn between the steps at those
+			// boundaries (see the row geometry in PolyChain_main.cushy), so every step stays visible.
+			var source = polyChain.sourcePattern;
+			var fullLength = source ? source.steps : PATTERN_STEP_COUNT;
 			var step;
 			var inLoop;
 			var trigger;
 			var accent;
 
-			for (i = 0; i < 18; ++i) {
-				this.cells[i] = 0;
-			}
-
-			if (polyChain.sourcePattern) {
-				for (step = 0; step < PATTERN_STEP_COUNT; ++step) {
+			for (step = 0; step < PATTERN_STEP_COUNT; ++step) {
+				if (source) {
 					inLoop = (step >= this.start && step < this.endBoundary());
-					trigger = polyChain.sourcePattern.channels[this.channel].triggers[step];
-					accent = polyChain.sourcePattern.channels[this.channel].accents[step];
+					trigger = source.channels[this.channel].triggers[step];
+					accent = source.channels[this.channel].accents[step];
 
-					this.cells[step + 1] = inLoop
+					this.cells[step] = inLoop
 						? (trigger ? (accent ? 6 : 5) : 4)
 						: (trigger ? (accent ? 3 : 2) : 1);
+				} else {
+					this.cells[step] = 0;
 				}
 			}
 
-			this.cells[this.startVisualIndex()] = 7;
-			this.cells[this.endVisualIndex()] = 8;
+			this.startX = polyChain.stepX(this.start);
+			this.endX = polyChain.stepX(this.endBoundary() - 1) + 16;
+
+			// A loop over the whole captured pattern is the default and is drawn quietly.
+			this.changedOn = (this.start !== 0 || this.length !== fullLength);
+			this.defaultOn = !this.changedOn;
 		},
 		setStartBoundary: function(index) {
 			var next = clamp(Math.round(+index), 0, this.endBoundary() - 1);
@@ -462,14 +474,12 @@ Object.assign(polyChain, {
 			this.savedUndo = false;
 		},
 		chooseDragTarget: function(index) {
-			var startDistance = Math.abs(index - this.startVisualIndex());
-			var endDistance = Math.abs(index - this.endVisualIndex());
+			var startDistance = Math.abs(index - this.start);
+			var endDistance = Math.abs(index - this.endBoundary());
 
 			this.dragging = (startDistance <= endDistance) ? "start" : "end";
 		},
 		updateDrag: function(index) {
-			var next;
-
 			if (!this.dragging) {
 				return;
 			}
@@ -481,8 +491,7 @@ Object.assign(polyChain, {
 			if (this.dragging === "start") {
 				this.setStartBoundary(index);
 			} else {
-				next = clamp(Math.round(+index), 0, 17);
-				this.setEndBoundary(next - 1);
+				this.setEndBoundary(index);
 			}
 		},
 		pointerIndex: function() {
@@ -492,7 +501,7 @@ Object.assign(polyChain, {
 				return this.lastPointerIndex;
 			}
 
-			this.lastPointerIndex = clamp(index, 0, 17);
+			this.lastPointerIndex = clamp(index, 0, PATTERN_STEP_COUNT);
 
 			return this.lastPointerIndex;
 		}
