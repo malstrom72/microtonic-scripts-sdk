@@ -375,23 +375,26 @@ Object.assign(patternTransformer, {
 
 	// Makes a variation of what is there, separately in each channel. With the triggers or all layers chosen, it swaps
 	// parts of the played steps at random, and with all layers the trigger, accent and fill of a step move together. With
-	// only the accents or the fills chosen, it shuffles them. Tries until something that can be heard has changed.
+	// only the accents or the fills chosen, it shuffles them, or deals new ones if no channel has any that can move. Tries
+	// until something that can be heard has changed.
 	alter: {
 		execute: function() {
 			patternTransformer.transform("Alter", "Altered", function(patterns, channels, layers) {
 				var amount = (channels.length === 1) ? 1 / 2 : 1 / 3;
-				var shuffles = (layers.length === 1 && layers[0] !== "triggers");
+				var marksOnly = (layers.length === 1 && layers[0] !== "triggers");
+				var deals = marksOnly && !patternTransformer.canShuffle(patterns, channels, layers[0]);
 				var changed = false;
 				var tries;
 				var ci;
 
-				if (shuffles && patternTransformer.addMarks(patterns, channels, layers[0])) {
-					return true;
-				}
-
 				for (tries = 0; tries < 32 && !changed; ++tries) {
+					if (deals) {
+						changed = patternTransformer.dealMarks(patterns, channels, layers[0]);
+						continue;
+					}
+
 					for (ci = 0; ci < channels.length; ++ci) {
-						changed = (shuffles
+						changed = (marksOnly
 							? patternTransformer.shuffleMarks(patterns, channels[ci], layers[0])
 							: patternTransformer.alterChannel(patterns, channels[ci], layers, amount)) || changed;
 					}
@@ -425,19 +428,22 @@ Object.assign(patternTransformer, {
 		return found;
 	},
 
-	// Shuffles the accents or the fills of one channel over its triggers, so it keeps as many as it had. Returns whether
-	// any of them moved.
-	shuffleMarks: function(patterns, channelIndex, layer) {
-		var places = patternTransformer.triggeredSteps(patterns, [ channelIndex ], layer);
+	// The accents or fills on `places` (see `triggeredSteps`), as a list of booleans.
+	getMarks: function(places) {
 		var marks = [ ];
-		var changed = false;
 		var i;
 
 		for (i = 0; i < places.length; ++i) {
 			marks.push(places[i].lane[places[i].step]);
 		}
 
-		patternTransformer.shuffle(marks);
+		return marks;
+	},
+
+	// Writes `marks` to `places`. Returns whether any of them is new.
+	setMarks: function(places, marks) {
+		var changed = false;
+		var i;
 
 		for (i = 0; i < places.length; ++i) {
 			changed = changed || places[i].lane[places[i].step] !== marks[i];
@@ -447,26 +453,54 @@ Object.assign(patternTransformer, {
 		return changed;
 	},
 
-	// Gives some random triggers an accent (one in four) or a fill (one in eight), but at least one, if none of the
-	// channels has any. Returns whether it did.
-	addMarks: function(patterns, channels, layer) {
-		var places = patternTransformer.triggeredSteps(patterns, channels, layer);
-		var count = Math.max(1, Math.round(places.length / (layer === "fills" ? 8 : 4)));
+	// Whether a shuffle can change anything: some channel has triggers both with and without an accent or a fill.
+	canShuffle: function(patterns, channels, layer) {
+		var ci;
 		var i;
 
-		for (i = 0; i < places.length; ++i) {
-			if (places[i].lane[places[i].step]) {
-				return false;
+		for (ci = 0; ci < channels.length; ++ci) {
+			var marks = patternTransformer.getMarks(patternTransformer.triggeredSteps(patterns, [ channels[ci] ], layer));
+
+			for (i = 1; i < marks.length; ++i) {
+				if (marks[i] !== marks[0]) {
+					return true;
+				}
 			}
 		}
 
-		patternTransformer.shuffle(places);
+		return false;
+	},
 
-		for (i = 0; i < places.length && i < count; ++i) {
-			places[i].lane[places[i].step] = true;
+	// Shuffles the accents or the fills of one channel over its triggers, so it keeps as many as it had. Returns whether
+	// any of them moved.
+	shuffleMarks: function(patterns, channelIndex, layer) {
+		var places = patternTransformer.triggeredSteps(patterns, [ channelIndex ], layer);
+		var marks = patternTransformer.getMarks(places);
+
+		patternTransformer.shuffle(marks);
+
+		return patternTransformer.setMarks(places, marks);
+	},
+
+	// Gives a random one in four of the triggers of all the channels an accent, or one in eight a fill, but at least one,
+	// and takes away the others. A single trigger is switched instead. Returns whether anything changed.
+	dealMarks: function(patterns, channels, layer) {
+		var places = patternTransformer.triggeredSteps(patterns, channels, layer);
+		var count = Math.max(1, Math.round(places.length / (layer === "fills" ? 8 : 4)));
+		var marks = [ ];
+		var i;
+
+		if (places.length === 1 && patternTransformer.getMarks(places)[0]) {
+			count = 0;
 		}
 
-		return places.length > 0;
+		for (i = 0; i < places.length; ++i) {
+			marks.push(i < count);
+		}
+
+		patternTransformer.shuffle(marks);
+
+		return patternTransformer.setMarks(places, marks);
 	},
 
 	// Puts the items of `list` in a random order.
