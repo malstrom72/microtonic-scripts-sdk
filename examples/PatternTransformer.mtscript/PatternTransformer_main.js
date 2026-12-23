@@ -76,10 +76,11 @@ Object.assign(patternTransformer, {
 		for (ch = 0; ch < CHANNEL_COUNT; ++ch) {
 			var triggers = pattern.channels[ch].triggers;
 			var accents = pattern.channels[ch].accents;
+			var fills = pattern.channels[ch].fills;
 
 			for (step = 0; step < PATTERN_STEP_COUNT; ++step) {
 				if (triggers[step]) {
-					parts.push("[" + step + "," + ch + "," + (accents[step] ? 2 : 1) + "]");
+					parts.push("[" + step + "," + ch + "," + (1 + (accents[step] ? 1 : 0) + (fills[step] ? 2 : 0)) + "]");
 				}
 			}
 		}

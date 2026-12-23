@@ -6,12 +6,13 @@
  * @param {color}  cell     empty step
  * @param {color}  selCell  empty step in the selected channel
  * @param {color}  trig     step with a trigger
- * @param {color}  dot      accent dot on a trigger
+ * @param {color}  dot      marks on a trigger: a dot for an accent and three bars along the bottom for a fill
  * @param {color}  num      channel number
  * @param {color}  selNum   number of the selected channel
  * @param {number} selRow   selected channel, 0 to 7
  * @param {number} steps    pattern length, 1 to 16
- * @param {array}  cells    list of [step, channel, state] for the steps with a trigger (state 2 = accented)
+ * @param {array}  cells    list of [step, channel, state] for the steps with a trigger
+ *                          (state 1 = plain, 2 = accented, 3 = filled, 4 = accented and filled)
  */
 
 format IVG-2 requires:IMPD-1
@@ -47,9 +48,15 @@ for p in:$cells [
 	y = {$top + (7 - $crow)*20 + 2}
 	fill $trig
 	RECT $x,$y,16,16 rounded:3
-	if {$cst == 2} [
-		fill $dot
-		ELLIPSE {$x + 8},{$y + 8},2.5
+	fill $dot
+	if {$cst >= 3} [
+		for i from:0 to:2 [
+			RECT {$x + 3 + $i*4},{$y + 10},2,4
+		]
+	]
+	if {$cst == 2 || $cst == 4} [
+		// The dot moves up to make room for the bars of a fill.
+		ELLIPSE {$x + 8},{$y + (($cst == 4) ? 5 : 8)},2.5
 	]
 ]
 
