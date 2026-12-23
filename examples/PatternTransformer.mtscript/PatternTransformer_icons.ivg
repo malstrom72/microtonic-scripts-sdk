@@ -1,7 +1,7 @@
 /**
  * Glyphs for the transform buttons, drawn in a 24x24 tile.
  * @param {number} which  0 reverse, 1 rotate left, 2 rotate right, 3 invert, 4 every 2nd, 5 double time, 6 half time,
- *                        7 humanize
+ *                        7 alter
  * @param {color}  col    glyph colour
  */
 
@@ -73,7 +73,7 @@ if {$w == 6} [
 	pen $col width:2.2 caps:round
 	path svg:[M14.1,16.5 V4.5]
 ]
-// Humanize: a die showing five.
+// Alter: a die showing five.
 if {$w == 7} [
 	pen $col width:2 caps:round joints:curve
 	fill none

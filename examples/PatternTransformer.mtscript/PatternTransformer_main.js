@@ -203,7 +203,6 @@ Object.assign(patternTransformer, {
 	},
 
 	// The status line after a transform, for example "Rotated right: channel 1, all layers, chain a-b".
-	// `layers` is left out for a transform that does not follow the Layers row.
 	describe: function(done, channels, layers, patterns) {
 		var parts = [ ];
 		var choice = patternTransformer.channelsChoice;
@@ -216,9 +215,7 @@ Object.assign(patternTransformer, {
 			parts.push("all channels");
 		}
 
-		if (layers) {
-			parts.push(layers.length === 1 ? layers[0] : "all layers");
-		}
+		parts.push(layers.length === 1 ? layers[0] : "all layers");
 
 		parts.push(patterns.length > 1
 			? ("chain " + patternTransformer.rangeLetters(patterns[0], patterns[patterns.length - 1]))
@@ -228,17 +225,19 @@ Object.assign(patternTransformer, {
 	},
 
 	// Runs `change(patterns, channels, layers)` on the target patterns as one undo step, then writes the preset back.
-	// `useLayers` tells whether the transform follows the Layers row.
-	transform: function(undoLabel, done, useLayers, change) {
-		saveUndo(undoLabel);
-
+	// When `change` returns false, nothing has changed and there is no undo step.
+	transform: function(undoLabel, done, change) {
 		var preset = getElement("preset");
 		var patterns = patternTransformer.targetPatterns(preset);
 		var channels = patternTransformer.scopeChannels();
-		var layers = useLayers ? patternTransformer.scopeLayers() : null;
+		var layers = patternTransformer.scopeLayers();
 
-		change(preset.patterns.slice(patterns[0], patterns[patterns.length - 1] + 1), channels, layers);
+		if (change(preset.patterns.slice(patterns[0], patterns[patterns.length - 1] + 1), channels, layers) === false) {
+			patternTransformer.statusText = patternTransformer.describe("Nothing changed", channels, layers, patterns);
+			return;
+		}
 
+		saveUndo(undoLabel);
 		preset.modified = true;
 		setElement("preset", preset);
 
@@ -250,7 +249,7 @@ Object.assign(patternTransformer, {
 	// takes the steps that are played and returns as many. A chain is one long lane: the played steps of its patterns
 	// are joined, mapped once and split up again, so steps can move from one pattern to another.
 	transformLanes: function(undoLabel, done, mapLane) {
-		patternTransformer.transform(undoLabel, done, true, function(patterns, channels, layers) {
+		patternTransformer.transform(undoLabel, done, function(patterns, channels, layers) {
 			var ci;
 			var li;
 
@@ -262,18 +261,24 @@ Object.assign(patternTransformer, {
 		});
 	},
 
-	// Runs `mapLane` on the played steps of `patterns`, joined. The steps past the length of each pattern are not
-	// played, and they are left as they are.
-	mapPlayedSteps: function(patterns, channelIndex, layer, mapLane) {
+	// The played steps of one layer of a channel, joined over `patterns`.
+	playedSteps: function(patterns, channelIndex, layer) {
 		var joined = [ ];
-		var offset = 0;
 		var i;
 
 		for (i = 0; i < patterns.length; ++i) {
 			joined = joined.concat(patterns[i].channels[channelIndex][layer].slice(0, patterns[i].steps));
 		}
 
-		joined = mapLane(joined);
+		return joined;
+	},
+
+	// Runs `mapLane` on the played steps of `patterns`, joined. The steps past the length of each pattern are not
+	// played, and they are left as they are.
+	mapPlayedSteps: function(patterns, channelIndex, layer, mapLane) {
+		var joined = mapLane(patternTransformer.playedSteps(patterns, channelIndex, layer));
+		var offset = 0;
+		var i;
 
 		for (i = 0; i < patterns.length; ++i) {
 			var channel = patterns[i].channels[channelIndex];
@@ -368,28 +373,113 @@ Object.assign(patternTransformer, {
 		}
 	},
 
-	// Switches the accent of about one trigger in four, among the steps that are played. It does not follow the Layers
-	// row.
-	humanize: {
+	// Makes a variation of what is there: swaps parts of the played steps at random, separately in each channel. With all
+	// layers chosen, the trigger, accent and fill of a step move together. Tries until something that can be heard has
+	// changed.
+	alter: {
 		execute: function() {
-			patternTransformer.transform("Humanize", "Humanized the accents", false, function(patterns, channels) {
-				var i;
+			patternTransformer.transform("Alter", "Altered", function(patterns, channels, layers) {
+				var amount = (channels.length === 1) ? 1 / 2 : 1 / 3;
+				var changed = false;
+				var tries;
 				var ci;
-				var step;
 
-				for (i = 0; i < patterns.length; ++i) {
+				for (tries = 0; tries < 32 && !changed; ++tries) {
 					for (ci = 0; ci < channels.length; ++ci) {
-						var triggers = patterns[i].channels[channels[ci]].triggers;
-						var accents = patterns[i].channels[channels[ci]].accents;
-
-						for (step = 0; step < patterns[i].steps; ++step) {
-							if (triggers[step] && random.uniform() < 0.28) {
-								accents[step] = !accents[step];
-							}
-						}
+						changed = patternTransformer.alterChannel(patterns, channels[ci], layers, amount) || changed;
 					}
 				}
+
+				return changed;
 			});
 		}
+	},
+
+	// Alters one channel. Returns false, and leaves the channel alone, when the result would sound the same.
+	alterChannel: function(patterns, channelIndex, layers, amount) {
+		var length = patternTransformer.playedSteps(patterns, channelIndex, "triggers").length;
+		var order = patternTransformer.alteredOrder(length, amount);
+		var before = patternTransformer.audibleSteps(patterns, channelIndex, layers, null);
+		var after = patternTransformer.audibleSteps(patterns, channelIndex, layers, order);
+		var li;
+
+		if (before === after) {
+			return false;
+		}
+
+		for (li = 0; li < layers.length; ++li) {
+			patternTransformer.mapPlayedSteps(patterns, channelIndex, layers[li], function(lane) {
+				return patternTransformer.reorder(lane, order);
+			});
+		}
+
+		return true;
+	},
+
+	// The step numbers 0 to length - 1 with some blocks swapped with the block before them: first the two halves, then
+	// blocks of half that size and so on down to single steps. Each size is half as likely to be swapped as the one
+	// before.
+	alteredOrder: function(length, amount) {
+		var order = [ ];
+		var chance = amount;
+		var size;
+		var first;
+		var i;
+
+		for (i = 0; i < length; ++i) {
+			order.push(i);
+		}
+
+		for (size = Math.floor(length / 2); size >= 1; size = Math.floor(size / 2)) {
+			chance /= 2;
+
+			for (first = size; first + size <= length; first += size * 2) {
+				if (random.uniform() < chance) {
+					for (i = first; i < first + size; ++i) {
+						var step = order[i];
+
+						order[i] = order[i - size];
+						order[i - size] = step;
+					}
+				}
+			}
+		}
+
+		return order;
+	},
+
+	reorder: function(lane, order) {
+		var out = [ ];
+		var i;
+
+		for (i = 0; i < order.length; ++i) {
+			out.push(lane[order[i]]);
+		}
+
+		return out;
+	},
+
+	// What the played steps of a channel sound like, as a string with one digit for each step. The lanes of `layers` are
+	// put in `order` first (null to leave them as they are). An accent or a fill counts only together with a trigger.
+	audibleSteps: function(patterns, channelIndex, layers, order) {
+		var lanes = {
+			triggers: patternTransformer.playedSteps(patterns, channelIndex, "triggers"),
+			accents: patternTransformer.playedSteps(patterns, channelIndex, "accents"),
+			fills: patternTransformer.playedSteps(patterns, channelIndex, "fills")
+		};
+		var out = "";
+		var i;
+
+		if (order) {
+			for (i = 0; i < layers.length; ++i) {
+				lanes[layers[i]] = patternTransformer.reorder(lanes[layers[i]], order);
+			}
+		}
+
+		for (i = 0; i < lanes.triggers.length; ++i) {
+			out += lanes.triggers[i] ? (1 + (lanes.accents[i] ? 1 : 0) + (lanes.fills[i] ? 2 : 0)) : 0;
+		}
+
+		return out;
 	}
 });

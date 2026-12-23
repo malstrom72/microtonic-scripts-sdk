@@ -15,6 +15,6 @@ resources: ../../Microtonic Resources
         | { action: "patternTransformer.thin" }
         | { action: "patternTransformer.doubleTime" }
         | { action: "patternTransformer.half" }
-        | { action: "patternTransformer.humanize" }
+        | { action: "patternTransformer.alter" }
 
 <view> = <microtonicView>
