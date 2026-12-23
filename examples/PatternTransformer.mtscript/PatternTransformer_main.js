@@ -8,6 +8,21 @@ if (!this.patternTransformer) {
 		applyChain: false,
 		hasChain: false,
 		cells: "[]",
+		mutes: "[0,0,0,0,0,0,0,0]",
+		patternShown: "true",
+		chainShown: "false",
+		chainBlocks: "[]",
+		chainCells: "[]",
+		chainBands: "[]",
+		chainLayout: null,
+		chainPitch: 5,
+		chainGroup: 1,
+		chainCellW: 4,
+		chainCellH: 4,
+		chainRowH: 5,
+		chainHead: 11,
+		chainNumY: -1,
+		chainMouse: "",
 		selRow: 0,
 		steps: 16,
 		patternLabel: "",
@@ -61,6 +76,28 @@ Object.assign(patternTransformer, {
 		patternTransformer.refresh();
 	},
 
+	// A press on the chain grid selects the channel of the row under the mouse, in whichever line of blocks it is.
+	// `chainMouse` is the position of the mouse in the grid, as "x,y".
+	selectChainChannel: function() {
+		var layout = patternTransformer.chainLayout;
+		var y = +("" + patternTransformer.chainMouse).split(",")[1];
+		var line;
+		var row;
+
+		if (!layout || isNaN(y)) {
+			return;
+		}
+
+		for (line = 0; line < layout.lines; ++line) {
+			row = Math.floor((y - (layout.top + line * layout.lineH + layout.head)) / layout.rowH);
+
+			if (row >= 0 && row < CHANNEL_COUNT) {
+				patternTransformer.selectChannel(CHANNEL_COUNT - 1 - row);
+				return;
+			}
+		}
+	},
+
 	patternLetter: function(index) {
 		return String.fromCharCode(97 + index);
 	},
@@ -75,11 +112,15 @@ Object.assign(patternTransformer, {
 		var preset = getElement("preset");
 		var current = selected("pattern");
 		var range = patternTransformer.chainRange(preset, current);
+		var showChain;
 		var parts = [ ];
+		var mutes = [ ];
 		var ch;
 		var step;
 
 		for (ch = 0; ch < CHANNEL_COUNT; ++ch) {
+			mutes.push(preset.mutes[ch] ? 1 : 0);
+
 			var triggers = pattern.channels[ch].triggers;
 			var accents = pattern.channels[ch].accents;
 			var fills = pattern.channels[ch].fills;
@@ -93,10 +134,21 @@ Object.assign(patternTransformer, {
 
 		// The grid's vector view takes the cells as the text of an IVG array, not as a JavaScript array.
 		patternTransformer.cells = "[" + parts.join(",") + "]";
+		patternTransformer.mutes = "[" + mutes.join(",") + "]";
 		patternTransformer.selRow = selected("channel");
 		patternTransformer.steps = pattern.steps;
 
 		patternTransformer.hasChain = (range[0] !== range[1]);
+
+		// The grid shows what the transforms change: the selected pattern, or its whole chain.
+		showChain = patternTransformer.usesChain();
+		patternTransformer.patternShown = showChain ? "false" : "true";
+		patternTransformer.chainShown = showChain ? "true" : "false";
+
+		if (showChain) {
+			patternTransformer.refreshChain(preset, range, current);
+		}
+
 		patternTransformer.patternLabel = "Pattern " + patternTransformer.patternLetter(current);
 		patternTransformer.chainLabel = patternTransformer.hasChain
 			? ("Chain " + patternTransformer.rangeLetters(range[0], range[1]))
@@ -105,6 +157,102 @@ Object.assign(patternTransformer, {
 		patternTransformer.lastPatternId = getElementId("pattern");
 		patternTransformer.lastPresetId = getElementId("preset");
 		patternTransformer.lastSelPattern = current;
+	},
+
+	// Where everything goes in the chain grid, for a chain of `count` patterns. The grid is 376 by 176. Up to four
+	// patterns stand in one line, and more wrap into lines of four. Up to three patterns leave room for the channel
+	// numbers on the left. All positions are whole pixels, so that the steps stay sharp.
+	layoutChain: function(count) {
+		var numbers = (count <= 3);
+		var perLine = Math.min(count, 4);
+		var lines = Math.ceil(count / 4);
+		var gap = numbers ? 8 : 10;
+		var group = (count <= 2) ? 3 : ((count === 3) ? 2 : 1);
+		var leftEdge = numbers ? 32 : 6;
+		var room = 370 - leftEdge;
+		var pitch = Math.floor((room - (perLine - 1) * gap - perLine * 3 * group) / (PATTERN_STEP_COUNT * perLine));
+		var blockW = PATTERN_STEP_COUNT * pitch + 3 * group;
+		var head = (lines === 1) ? 14 : 11;
+		var rowH = (lines === 1) ? 19 : Math.floor((164 - lines * head - (lines - 1) * 4) / (lines * CHANNEL_COUNT));
+		var lineH = head + CHANNEL_COUNT * rowH + 4;
+
+		return {
+			numbers: numbers,
+			perLine: perLine,
+			lines: lines,
+			gap: gap,
+			group: group,
+			pitch: pitch,
+			blockW: blockW,
+			left: leftEdge + Math.floor((room - perLine * blockW - (perLine - 1) * gap) / 2),
+			top: Math.floor((176 - lines * lineH + 4) / 2),
+			head: head,
+			rowH: rowH,
+			lineH: lineH,
+			cellW: pitch - ((pitch >= 8) ? 2 : 1),
+			cellH: rowH - ((rowH >= 16) ? 4 : 1)
+		};
+	},
+
+	// Rebuilds what the chain grid shows: the patterns from range[0] to range[1], each with its played steps.
+	refreshChain: function(preset, range, current) {
+		var layout = patternTransformer.layoutChain(range[1] - range[0] + 1);
+		var selRow = selected("channel");
+		var rowPad = (layout.rowH >= 16) ? 2 : 0;
+		var blocks = [ ];
+		var cells = [ ];
+		var bands = [ ];
+		var i;
+		var ch;
+		var step;
+
+		for (i = range[0]; i <= range[1]; ++i) {
+			var index = i - range[0];
+			var pattern = preset.patterns[i];
+			var steps = pattern.steps;
+			var x = layout.left + (index % layout.perLine) * (layout.blockW + layout.gap);
+			var y = layout.top + Math.floor(index / layout.perLine) * layout.lineH + layout.head;
+
+			blocks.push("[" + x + "," + (y + rowPad) + "," + steps + "," + patternTransformer.patternLetter(i) + ","
+					+ ((i === current) ? 1 : 0) + "]");
+
+			if (!layout.numbers) {
+				bands.push("[" + (x - 3) + "," + (y + (CHANNEL_COUNT - 1 - selRow) * layout.rowH - ((rowPad > 0) ? 0 : 1)) + ","
+						+ ((steps - 1) * layout.pitch + Math.floor((steps - 1) / 4) * layout.group + layout.cellW + 6) + ","
+						+ (layout.rowH + ((rowPad > 0) ? 0 : 1)) + "]");
+			}
+
+			for (ch = 0; ch < CHANNEL_COUNT; ++ch) {
+				var triggers = pattern.channels[ch].triggers;
+				var accents = pattern.channels[ch].accents;
+				var fills = pattern.channels[ch].fills;
+
+				for (step = 0; step < steps; ++step) {
+					if (triggers[step]) {
+						cells.push("[" + (x + step * layout.pitch + Math.floor(step / 4) * layout.group) + ","
+								+ (y + (CHANNEL_COUNT - 1 - ch) * layout.rowH + rowPad) + "," + ch + ","
+								+ (1 + (accents[step] ? 1 : 0) + (fills[step] ? 2 : 0)) + "]");
+					}
+				}
+			}
+		}
+
+		if (layout.numbers) {
+			bands.push("[4," + (layout.top + layout.head + (CHANNEL_COUNT - 1 - selRow) * layout.rowH) + ",368," + layout.rowH + "]");
+		}
+
+		// The vector view takes the lists as the text of IVG arrays, not as JavaScript arrays.
+		patternTransformer.chainLayout = layout;
+		patternTransformer.chainPitch = layout.pitch;
+		patternTransformer.chainGroup = layout.group;
+		patternTransformer.chainCellW = layout.cellW;
+		patternTransformer.chainCellH = layout.cellH;
+		patternTransformer.chainRowH = layout.rowH;
+		patternTransformer.chainHead = layout.head;
+		patternTransformer.chainNumY = layout.numbers ? (layout.top + layout.head + rowPad) : -1;
+		patternTransformer.chainBlocks = "[" + blocks.join(",") + "]";
+		patternTransformer.chainCells = "[" + cells.join(",") + "]";
+		patternTransformer.chainBands = "[" + bands.join(",") + "]";
 	},
 
 	// The chain that pattern `index` belongs to: the longest run of patterns around it that are chained together.
@@ -154,6 +302,7 @@ Object.assign(patternTransformer, {
 	usePattern: {
 		execute: function() {
 			patternTransformer.applyChain = false;
+			patternTransformer.refresh();
 		},
 		checked: function() {
 			return !patternTransformer.usesChain();
@@ -163,6 +312,7 @@ Object.assign(patternTransformer, {
 	useChain: {
 		execute: function() {
 			patternTransformer.applyChain = patternTransformer.hasChain;
+			patternTransformer.refresh();
 		},
 		checked: function() {
 			return patternTransformer.usesChain();

@@ -7,6 +7,7 @@ resources: ../../Microtonic Resources
         | { action: "patternTransformer.shutdown" }
         | { action: "patternTransformer.sync" }
         | { action: "patternTransformer.selectChannel", params: <int> }
+        | { action: "patternTransformer.selectChainChannel" }
         | { action: "patternTransformer.usePattern" }
         | { action: "patternTransformer.useChain" }
         | { action: "patternTransformer.reverse" }

@@ -147,35 +147,90 @@ autoexecs: {
 }
 
 @window(120, 70, @width, @height, "PatternTransformer", @backgroundColor, @frameColor, white, @script, @<
+    // The grid shows the selected pattern, or the whole chain while the transforms work on the chain.
     {
-        type: "vector"
-        bounds: { @margin, 12, 376, 176 }
-        file: "@scriptRoot/PatternTransformer_board"
-        defines: {
-            "bg": "@panelColor"
-            "band": "@bandColor"
-            "cell": "@cellColor"
-            "selCell": "@selectedCellColor"
-            "trig": "@triggerColor"
-            "dot": "@accentDotColor"
-            "num": "@dimTextColor"
-            "selNum": "@textColor"
-        }
-        bindings: {
-            "cells": @script.cells
-            "selRow": @script.selRow
-            "steps": @script.steps
+        type: "group"
+        visibility: @script.patternShown
+        views: {
+            {
+                type: "vector"
+                bounds: { @margin, 12, 376, 176 }
+                file: "@scriptRoot/PatternTransformer_board"
+                defines: {
+                    "bg": "@panelColor"
+                    "band": "@bandColor"
+                    "cell": "@cellColor"
+                    "selCell": "@selectedCellColor"
+                    "trig": "@triggerColor"
+                    "dot": "@accentDotColor"
+                    "num": "@dimTextColor"
+                    "selNum": "@textColor"
+                    "muteNum": "@disabledTextColor"
+                }
+                bindings: {
+                    "cells": @script.cells
+                    "selRow": @script.selRow
+                    "mutes": @script.mutes
+                    "steps": @script.steps
+                }
+            }
+            @channelRow(0, 1)
+            @channelRow(1, 2)
+            @channelRow(2, 3)
+            @channelRow(3, 4)
+            @channelRow(4, 5)
+            @channelRow(5, 6)
+            @channelRow(6, 7)
+            @channelRow(7, 8)
         }
     }
-
-    @channelRow(0, 1)
-    @channelRow(1, 2)
-    @channelRow(2, 3)
-    @channelRow(3, 4)
-    @channelRow(4, 5)
-    @channelRow(5, 6)
-    @channelRow(6, 7)
-    @channelRow(7, 8)
+    {
+        type: "group"
+        visibility: @script.chainShown
+        views: {
+            {
+                type: "vector"
+                bounds: { @margin, 12, 376, 176 }
+                file: "@scriptRoot/PatternTransformer_chain"
+                defines: {
+                    "bg": "@panelColor"
+                    "band": "@bandColor"
+                    "mark": "@selectedColor"
+                    "cell": "@cellColor"
+                    "selCell": "@selectedCellColor"
+                    "trig": "@triggerColor"
+                    "acc": "@frameColor"
+                    "foot": "@accentDotColor"
+                    "num": "@dimTextColor"
+                    "selNum": "@textColor"
+                    "muteNum": "@disabledTextColor"
+                }
+                bindings: {
+                    "selRow": @script.selRow
+                    "mutes": @script.mutes
+                    "pitch": @script.chainPitch
+                    "group": @script.chainGroup
+                    "cellW": @script.chainCellW
+                    "cellH": @script.chainCellH
+                    "rowH": @script.chainRowH
+                    "head": @script.chainHead
+                    "numY": @script.chainNumY
+                    "bands": @script.chainBands
+                    "blocks": @script.chainBlocks
+                    "cells": @script.chainCells
+                }
+            }
+            // The rows are in other places for every length of chain, so the script finds the row under the mouse.
+            {
+                type: "click"
+                bounds: { @margin, 12, 376, 176 }
+                action: "@script.selectChainChannel"
+                mask: "press"
+                mousePosition: { xy: @script.chainMouse }
+                hint: "Press a row to select its channel"
+            }
+        }
+    }
 
     @rowLabel(@channelsY, Channels)
     @choice(@controlX, @channelsY, 96, 0, channelsChoice, selected, Selected, Change only the selected channel)

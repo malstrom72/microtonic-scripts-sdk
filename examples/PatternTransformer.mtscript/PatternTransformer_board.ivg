@@ -9,10 +9,13 @@
  * @param {color}  dot      marks on a trigger: a dot for an accent and three bars along the bottom for a fill
  * @param {color}  num      channel number
  * @param {color}  selNum   number of the selected channel
+ * @param {color}  muteNum  number of a muted channel
  * @param {number} selRow   selected channel, 0 to 7
  * @param {number} steps    pattern length, 1 to 16
  * @param {array}  cells    list of [step, channel, state] for the steps with a trigger
  *                          (state 1 = plain, 2 = accented, 3 = filled, 4 = accented and filled)
+ * @param {array}  mutes    one number for each channel from 1 to 8: 1 for a muted channel, else 0.
+ *                          A muted channel has a paler number and paler triggers.
  */
 
 format IVG-2 requires:IMPD-1
@@ -25,6 +28,13 @@ top = 8
 // Unpack a [step, channel, state] triple into the variables named by `into`.
 split = call [ local e; local i=0; for e in:$into [ local into.$i=$e; i={$i+1} ]; i=0; for e in:$0 [ return {$into.$i}=$e; i={$i+1} ] ]
 
+// Keep the mutes as mute.0 to mute.7, so that they can be looked up by channel.
+i = 0
+for m in:$mutes [
+	mute.$i = $m
+	i = {$i + 1}
+]
+
 pen none
 fill $bg
 RECT 0,0,376,176 rounded:4
@@ -34,7 +44,7 @@ RECT 4,{$top + (7 - $selRow)*20},368,20 rounded:4
 
 for ch from:0 to:7 [
 	y = {$top + (7 - $ch)*20}
-	font sans-serif size:10 color:{($ch == $selRow) ? $selNum : $num}
+	font sans-serif size:10 color:{($(mute.$ch) != 0) ? $muteNum : (($ch == $selRow) ? $selNum : $num)}
 	TEXT at:22,{$y + 14} anchor:right {$ch + 1}
 	fill {($ch == $selRow) ? $selCell : $cell}
 	for col from:0 to:15 [
@@ -46,9 +56,11 @@ for p in:$cells [
 	$split $p into:ccol,crow,cst
 	x = {$left + $ccol*20 + floor($ccol/4)*4}
 	y = {$top + (7 - $crow)*20 + 2}
-	fill $trig
+	// A fill keeps the opacity of the fill before it, so both fills state theirs.
+	strength = {($(mute.$crow) != 0) ? 0.35 : 1}
+	fill $trig opacity:$strength
 	RECT $x,$y,16,16 rounded:3
-	fill $dot
+	fill $dot opacity:$strength
 	if {$cst >= 3} [
 		for i from:0 to:2 [
 			RECT {$x + 3 + $i*4},{$y + 10},2,4
