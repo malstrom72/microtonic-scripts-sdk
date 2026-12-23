@@ -1,0 +1,189 @@
+@include scriptSupport.makaron
+
+@define width=404
+@define height=456
+@define scriptRoot=PatternTransformer.mtscript
+@define script=patternTransformer
+
+@define backgroundColor=#F6F1E3
+@define panelColor=#FCF9F0
+@define frameColor=#8F6F2E
+@define textColor=#4A3A16
+@define mutedTextColor=#766534
+@define dimTextColor=#9A8A5A
+@define disabledTextColor=#C2B58E
+@define cellColor=#EFE7D0
+@define selectedCellColor=#E6D7A8
+@define triggerColor=#C99632
+@define accentDotColor=#FFF6DC
+@define bandColor=#F1E4BD
+@define lineColor=#CDBB8A
+@define selectedColor=#DCC27A
+@define buttonColor=#EAD9A8
+@define buttonLineColor=#C9B273
+@define buttonDownColor=#DCC27A
+
+// Layout, in the window's content area (388 wide). Everything is placed on a 4-pixel grid.
+//
+// The content has a 12-pixel margin, which leaves 376 for the grid and the buttons. The scope rows have their label in
+// an 88-pixel column and a 288-pixel segmented control to the right of it. The four transform buttons are 88 wide
+// with 8 between them.
+@define margin=12
+@define controlX=100
+@define channelsY=200
+@define layersY=232
+@define patternsY=264
+@define buttonsY=304
+
+@begin rowLabel(y, label)
+    {
+        type: "caption"
+        bounds: { @margin, @y, 84, 24 }
+        font: { ivgfont: "sans-serif", size: 10, color: "@mutedTextColor" }
+        align: "middle left"
+        text: "@label"
+    }
+@end
+
+// The three looks of one segment: not chosen, chosen and pressed.
+@begin segmentStyles(w, pos)
+        standard: {
+            image: { ivgFile: "@scriptRoot/PatternTransformer_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@panelColor", "line": "@lineColor" } }
+            font: { ivgfont: "sans-serif", size: 10, color: "@mutedTextColor" }
+        }
+        checked: {
+            image: { ivgFile: "@scriptRoot/PatternTransformer_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@selectedColor", "line": "@lineColor" } }
+            font: { ivgfont: "sans-serif", size: 10, color: "@textColor" }
+        }
+        down: {
+            image: { ivgFile: "@scriptRoot/PatternTransformer_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@bandColor", "line": "@lineColor" } }
+        }
+        checkedDown: {
+            image: { ivgFile: "@scriptRoot/PatternTransformer_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@selectedColor", "line": "@lineColor" } }
+        }
+        disabled: {
+            font: { ivgfont: "sans-serif", size: 10, color: "@disabledTextColor" }
+        }
+@end
+
+// A segment that stores `value` in a script variable; it shows as chosen while the variable holds that value.
+@begin choice(x, y, w, pos, var, value, label, hint)
+    {
+        type: "button"
+        bounds: { @x, @y, @w, 24 }
+        action: "set"
+        params: { @script.@var, "@value" }
+        mask: "press"
+        caption: { text: "@label", offset: { 0, 0 } }
+        hint: "@hint"
+        @segmentStyles(@w, @pos)
+    }
+@end
+
+// A segment that runs a script action; the action reports whether it is chosen and whether it can be used.
+@begin actionChoice(x, y, w, pos, method, labelVar, hint)
+    {
+        type: "button"
+        bounds: { @x, @y, @w, 24 }
+        action: "@script.@method"
+        mask: "press"
+        caption: { text: "[var]@script.@labelVar[/var]", offset: { 0, 0 } }
+        hint: "@hint"
+        @segmentStyles(@w, @pos)
+    }
+@end
+
+@begin transform(column, row, method, label, hint, which)
+    {
+        type: "button"
+        bounds: { @margin + @column * 96, @buttonsY + @row * 52, 88, 44 }
+        action: "@script.@method"
+        caption: { text: "@label", offset: { 0, 12 } }
+        hint: "@hint"
+        rounded: { 4, 4 }
+        standard: {
+            fill: "@buttonColor"
+            frame: { color: "@buttonLineColor", stroke: 1 }
+            font: { ivgfont: "sans-serif", size: 10, color: "@textColor" }
+            icon: { ivgFile: "@scriptRoot/PatternTransformer_icons", defines: { "which": "@which", "col": "@textColor" }, offset: { 0, -7 } }
+        }
+        down: {
+            fill: "@buttonDownColor"
+        }
+    }
+@end
+
+transitions: {
+    open: {
+        time: 0.1
+        scale: 90
+        opacity: 0
+    }
+    close: {
+        time: 0.1
+        scale: 90
+        opacity: 0
+    }
+}
+
+autoexecs: {
+    { action: "set", params: { @script.windowZOrder, 0 }, onReload: false }
+    { action: "@script.startup", onReload: false }
+    { action: "@script.shutdown", onClose: true, onReload: false }
+    { action: "@script.sync", repeat: 1/15 }
+}
+
+@window(120, 70, @width, @height, "PatternTransformer", @backgroundColor, @frameColor, white, @script, @<
+    {
+        type: "vector"
+        bounds: { @margin, 12, 376, 176 }
+        file: "@scriptRoot/PatternTransformer_board"
+        defines: {
+            "bg": "@panelColor"
+            "band": "@bandColor"
+            "cell": "@cellColor"
+            "selCell": "@selectedCellColor"
+            "trig": "@triggerColor"
+            "dot": "@accentDotColor"
+            "num": "@dimTextColor"
+            "selNum": "@textColor"
+        }
+        bindings: {
+            "cells": @script.cells
+            "selRow": @script.selRow
+            "steps": @script.steps
+        }
+    }
+
+    @rowLabel(@channelsY, Channels)
+    @choice(@controlX, @channelsY, 96, 0, channelsChoice, selected, Selected, Change only the selected channel)
+    @choice(@controlX + 96, @channelsY, 96, 1, channelsChoice, unmuted, Unmuted, Change the channels that are not muted)
+    @choice(@controlX + 192, @channelsY, 96, 2, channelsChoice, all, All, Change all eight channels)
+
+    @rowLabel(@layersY, Layers)
+    @choice(@controlX, @layersY, 72, 0, layerChoice, trig, Trig, Change only the triggers)
+    @choice(@controlX + 72, @layersY, 72, 1, layerChoice, acc, Acc, Change only the accents)
+    @choice(@controlX + 144, @layersY, 72, 1, layerChoice, fill, Fill, Change only the fills)
+    @choice(@controlX + 216, @layersY, 72, 2, layerChoice, all, All, Change triggers and accents and fills)
+
+    @rowLabel(@patternsY, Patterns)
+    @actionChoice(@controlX, @patternsY, 144, 0, usePattern, patternLabel, Change only the selected pattern)
+    @actionChoice(@controlX + 144, @patternsY, 144, 2, useChain, chainLabel, Change the whole chain that the selected pattern belongs to as one long pattern)
+
+    @transform(0, 0, reverse, Reverse, Play the steps in the opposite order, 0)
+    @transform(1, 0, rotl, Rotate left, Move every step one place to the left, 1)
+    @transform(2, 0, rotr, Rotate right, Move every step one place to the right, 2)
+    @transform(3, 0, invert, Invert, Turn every step that is off on and every step that is on off, 3)
+    @transform(0, 1, thin, Every 2nd, Keep every other step and clear the rest, 4)
+    @transform(1, 1, doubleTime, Double time, Play the steps twice as fast, 5)
+    @transform(2, 1, half, Half time, Play the steps half as fast, 6)
+    @transform(3, 1, alter, Alter, Vary the rhythm at random or shuffle only the accents or fills, 7)
+
+    {
+        type: "caption"
+        bounds: { @margin, 408, 376, 16 }
+        font: { ivgfont: "sans-serif", size: 10, color: "@mutedTextColor" }
+        align: "middle left"
+        text: "[var]@script.statusText[/var]"
+    }
+@>)

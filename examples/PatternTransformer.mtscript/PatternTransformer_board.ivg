@@ -1,0 +1,68 @@
+/**
+ * The pattern grid of PatternTransformer: 8 channels by 16 steps in a 376x176 view, channel 8 at the top.
+ * Colours come from the view's `defines`, live data from its `bindings`.
+ * @param {color}  bg       panel colour
+ * @param {color}  band     band behind the selected channel
+ * @param {color}  cell     empty step
+ * @param {color}  selCell  empty step in the selected channel
+ * @param {color}  trig     step with a trigger
+ * @param {color}  dot      marks on a trigger: a dot for an accent and three bars along the bottom for a fill
+ * @param {color}  num      channel number
+ * @param {color}  selNum   number of the selected channel
+ * @param {number} selRow   selected channel, 0 to 7
+ * @param {number} steps    pattern length, 1 to 16
+ * @param {array}  cells    list of [step, channel, state] for the steps with a trigger
+ *                          (state 1 = plain, 2 = accented, 3 = filled, 4 = accented and filled)
+ */
+
+format IVG-2 requires:IMPD-1
+options aa-gamma:1.8
+
+// Geometry: rows are 20 high; step slots are 20 wide with 4 extra after every fourth; a cell is 16x16.
+left = 32
+top = 8
+
+// Unpack a [step, channel, state] triple into the variables named by `into`.
+split = call [ local e; local i=0; for e in:$into [ local into.$i=$e; i={$i+1} ]; i=0; for e in:$0 [ return {$into.$i}=$e; i={$i+1} ] ]
+
+pen none
+fill $bg
+RECT 0,0,376,176 rounded:4
+
+fill $band
+RECT 4,{$top + (7 - $selRow)*20},368,20 rounded:4
+
+for ch from:0 to:7 [
+	y = {$top + (7 - $ch)*20}
+	font sans-serif size:10 color:{($ch == $selRow) ? $selNum : $num}
+	TEXT at:22,{$y + 14} anchor:right {$ch + 1}
+	fill {($ch == $selRow) ? $selCell : $cell}
+	for col from:0 to:15 [
+		RECT {$left + $col*20 + floor($col/4)*4},{$y + 2},16,16 rounded:3
+	]
+]
+
+for p in:$cells [
+	$split $p into:ccol,crow,cst
+	x = {$left + $ccol*20 + floor($ccol/4)*4}
+	y = {$top + (7 - $crow)*20 + 2}
+	fill $trig
+	RECT $x,$y,16,16 rounded:3
+	fill $dot
+	if {$cst >= 3} [
+		for i from:0 to:2 [
+			RECT {$x + 3 + $i*4},{$y + 10},2,4
+		]
+	]
+	if {$cst == 2 || $cst == 4} [
+		// The dot moves up to make room for the bars of a fill.
+		ELLIPSE {$x + 8},{$y + (($cst == 4) ? 5 : 8)},2.5
+	]
+]
+
+// Fade the steps past the pattern length: they are not played.
+if {$steps < 16} [
+	x = {$left + $steps*20 + floor($steps/4)*4 - 2}
+	fill $bg opacity:0.7
+	RECT $x,$top,{372 - $x},160
+]

@@ -1,0 +1,25 @@
+/**
+ * One segment of a segmented control, 24 pixels high. The outline runs past the tile on the sides that join a
+ * neighbour, so that only the outer corners of the whole control are rounded.
+ * @param {number} w     segment width in pixels
+ * @param {number} pos   0 = leftmost, 1 = middle, 2 = rightmost
+ * @param {color}  fill  segment colour
+ * @param {color}  line  outline and divider colour
+ */
+
+format IVG-2 requires:IMPD-1
+bounds 0,0,$w,24
+
+x0 = {($pos == 0) ? 0.5 : -8}
+x1 = {($pos == 2) ? $w - 0.5 : $w + 8}
+
+fill $fill
+pen $line width:1
+RECT $x0,0.5,{$x1 - $x0},23 rounded:4
+
+// Divider towards the next segment.
+if {$pos != 2} [
+	pen none
+	fill $line
+	RECT {$w - 1},1,1,22
+]
