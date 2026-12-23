@@ -59,6 +59,10 @@ Object.assign(patternTransformer, {
 		return String.fromCharCode(97 + index);
 	},
 
+	rangeLetters: function(first, last) {
+		return patternTransformer.patternLetter(first) + "-" + patternTransformer.patternLetter(last);
+	},
+
 	// Rebuilds everything the window shows from the document.
 	refresh: function() {
 		var pattern = getElement("pattern");
@@ -86,14 +90,9 @@ Object.assign(patternTransformer, {
 		patternTransformer.steps = pattern.steps;
 
 		patternTransformer.hasChain = (range[0] !== range[1]);
-
-		if (!patternTransformer.hasChain) {
-			patternTransformer.applyChain = false;
-		}
-
 		patternTransformer.patternLabel = "Pattern " + patternTransformer.patternLetter(current);
 		patternTransformer.chainLabel = patternTransformer.hasChain
-			? ("Chain " + patternTransformer.patternLetter(range[0]) + "-" + patternTransformer.patternLetter(range[1]))
+			? ("Chain " + patternTransformer.rangeLetters(range[0], range[1]))
 			: "No chain";
 
 		patternTransformer.lastPatternId = getElementId("pattern");
@@ -119,14 +118,20 @@ Object.assign(patternTransformer, {
 		return [ first, last ];
 	},
 
-	// The patterns a transform changes: the selected one, or its whole chain.
+	// Whether the transforms work on the whole chain. `applyChain` is what the user chose, and it is kept while a pattern
+	// without a chain is selected, so that the choice is back when a chained pattern is selected again.
+	usesChain: function() {
+		return patternTransformer.applyChain && patternTransformer.hasChain;
+	},
+
+	// The patterns a transform changes: the selected one, or its whole chain, in playing order.
 	targetPatterns: function(preset) {
 		var current = selected("pattern");
 		var list = [ ];
 		var range;
 		var i;
 
-		if (!patternTransformer.applyChain) {
+		if (!patternTransformer.usesChain()) {
 			return [ current ];
 		}
 
@@ -144,7 +149,7 @@ Object.assign(patternTransformer, {
 			patternTransformer.applyChain = false;
 		},
 		checked: function() {
-			return !patternTransformer.applyChain;
+			return !patternTransformer.usesChain();
 		}
 	},
 
@@ -153,7 +158,7 @@ Object.assign(patternTransformer, {
 			patternTransformer.applyChain = patternTransformer.hasChain;
 		},
 		checked: function() {
-			return patternTransformer.applyChain;
+			return patternTransformer.usesChain();
 		},
 		enabled: function() {
 			return patternTransformer.hasChain;
@@ -196,7 +201,7 @@ Object.assign(patternTransformer, {
 		}
 	},
 
-	// The status line after a transform, for example "Rotated right: channel 1, all layers, 2 patterns".
+	// The status line after a transform, for example "Rotated right: channel 1, all layers, chain a-b".
 	// `layers` is left out for a transform that does not follow the Layers row.
 	describe: function(done, channels, layers, patterns) {
 		var parts = [ ];
@@ -214,14 +219,14 @@ Object.assign(patternTransformer, {
 			parts.push(layers.length === 1 ? layers[0] : "all layers");
 		}
 
-		parts.push(patternTransformer.applyChain
-			? (patterns.length + " patterns")
+		parts.push(patterns.length > 1
+			? ("chain " + patternTransformer.rangeLetters(patterns[0], patterns[patterns.length - 1]))
 			: ("pattern " + patternTransformer.patternLetter(patterns[0])));
 
 		return done + ": " + parts.join(", ");
 	},
 
-	// Runs `change(pattern, channels, layers)` on every target pattern as one undo step, then writes the preset back.
+	// Runs `change(patterns, channels, layers)` on the target patterns as one undo step, then writes the preset back.
 	// `useLayers` tells whether the transform follows the Layers row.
 	transform: function(undoLabel, done, useLayers, change) {
 		saveUndo(undoLabel);
@@ -230,11 +235,8 @@ Object.assign(patternTransformer, {
 		var patterns = patternTransformer.targetPatterns(preset);
 		var channels = patternTransformer.scopeChannels();
 		var layers = useLayers ? patternTransformer.scopeLayers() : null;
-		var i;
 
-		for (i = 0; i < patterns.length; ++i) {
-			change(preset.patterns[patterns[i]], channels, layers);
-		}
+		change(preset.patterns.slice(patterns[0], patterns[patterns.length - 1] + 1), channels, layers);
 
 		preset.modified = true;
 		setElement("preset", preset);
@@ -244,23 +246,41 @@ Object.assign(patternTransformer, {
 	},
 
 	// A transform that rearranges the steps of one lane (the on/off values of one layer of one channel). `mapLane`
-	// takes the steps that the pattern plays and returns as many. The steps past the pattern length are not played, and
-	// they are left as they are.
+	// takes the steps that are played and returns as many. A chain is one long lane: the played steps of its patterns
+	// are joined, mapped once and split up again, so steps can move from one pattern to another.
 	transformLanes: function(undoLabel, done, mapLane) {
-		patternTransformer.transform(undoLabel, done, true, function(pattern, channels, layers) {
+		patternTransformer.transform(undoLabel, done, true, function(patterns, channels, layers) {
 			var ci;
 			var li;
 
 			for (ci = 0; ci < channels.length; ++ci) {
-				var channel = pattern.channels[channels[ci]];
-
 				for (li = 0; li < layers.length; ++li) {
-					var lane = channel[layers[li]];
-
-					channel[layers[li]] = mapLane(lane.slice(0, pattern.steps)).concat(lane.slice(pattern.steps));
+					patternTransformer.mapPlayedSteps(patterns, channels[ci], layers[li], mapLane);
 				}
 			}
 		});
+	},
+
+	// Runs `mapLane` on the played steps of `patterns`, joined. The steps past the length of each pattern are not
+	// played, and they are left as they are.
+	mapPlayedSteps: function(patterns, channelIndex, layer, mapLane) {
+		var joined = [ ];
+		var offset = 0;
+		var i;
+
+		for (i = 0; i < patterns.length; ++i) {
+			joined = joined.concat(patterns[i].channels[channelIndex][layer].slice(0, patterns[i].steps));
+		}
+
+		joined = mapLane(joined);
+
+		for (i = 0; i < patterns.length; ++i) {
+			var channel = patterns[i].channels[channelIndex];
+			var steps = patterns[i].steps;
+
+			channel[layer] = joined.slice(offset, offset + steps).concat(channel[layer].slice(steps));
+			offset += steps;
+		}
 	},
 
 	reverse: {
@@ -347,21 +367,24 @@ Object.assign(patternTransformer, {
 		}
 	},
 
-	// Switches the accent of about one trigger in four, among the steps that the pattern plays. It does not follow the
-	// Layers row.
+	// Switches the accent of about one trigger in four, among the steps that are played. It does not follow the Layers
+	// row.
 	humanize: {
 		execute: function() {
-			patternTransformer.transform("Humanize", "Humanized the accents", false, function(pattern, channels) {
+			patternTransformer.transform("Humanize", "Humanized the accents", false, function(patterns, channels) {
+				var i;
 				var ci;
 				var step;
 
-				for (ci = 0; ci < channels.length; ++ci) {
-					var triggers = pattern.channels[channels[ci]].triggers;
-					var accents = pattern.channels[channels[ci]].accents;
+				for (i = 0; i < patterns.length; ++i) {
+					for (ci = 0; ci < channels.length; ++ci) {
+						var triggers = patterns[i].channels[channels[ci]].triggers;
+						var accents = patterns[i].channels[channels[ci]].accents;
 
-					for (step = 0; step < pattern.steps; ++step) {
-						if (triggers[step] && random.uniform() < 0.28) {
-							accents[step] = !accents[step];
+						for (step = 0; step < patterns[i].steps; ++step) {
+							if (triggers[step] && random.uniform() < 0.28) {
+								accents[step] = !accents[step];
+							}
 						}
 					}
 				}

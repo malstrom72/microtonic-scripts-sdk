@@ -168,7 +168,7 @@ autoexecs: {
 
     @rowLabel(@patternsY, Patterns)
     @actionChoice(@controlX, @patternsY, 144, 0, usePattern, patternLabel, Change only the selected pattern)
-    @actionChoice(@controlX + 144, @patternsY, 144, 2, useChain, chainLabel, Change every pattern in the chain that the selected pattern belongs to)
+    @actionChoice(@controlX + 144, @patternsY, 144, 2, useChain, chainLabel, Change the whole chain that the selected pattern belongs to as one long pattern)
 
     @transform(0, 0, reverse, Reverse, Play the steps in the opposite order, 0)
     @transform(1, 0, rotl, Rotate left, Move every step one place to the left, 1)
