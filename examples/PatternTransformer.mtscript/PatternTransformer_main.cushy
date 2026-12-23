@@ -93,6 +93,19 @@
     }
 @end
 
+// One row of the grid, which selects its channel when it is pressed. The rows are 20 high from 8 pixels into the grid,
+// with channel 8 at the top.
+@begin channelRow(channel, number)
+    {
+        type: "click"
+        bounds: { @margin + 4, 12 + 8 + (7 - @channel) * 20, 368, 20 }
+        action: "@script.selectChannel"
+        params: @channel
+        mask: "press"
+        hint: "Select channel @number"
+    }
+@end
+
 @begin transform(column, row, method, label, hint, which)
     {
         type: "button"
@@ -154,6 +167,15 @@ autoexecs: {
             "steps": @script.steps
         }
     }
+
+    @channelRow(0, 1)
+    @channelRow(1, 2)
+    @channelRow(2, 3)
+    @channelRow(3, 4)
+    @channelRow(4, 5)
+    @channelRow(5, 6)
+    @channelRow(6, 7)
+    @channelRow(7, 8)
 
     @rowLabel(@channelsY, Channels)
     @choice(@controlX, @channelsY, 96, 0, channelsChoice, selected, Selected, Change only the selected channel)

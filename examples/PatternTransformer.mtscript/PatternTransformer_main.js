@@ -55,6 +55,12 @@ Object.assign(patternTransformer, {
 		}
 	},
 
+	// A press on a row of the grid selects that channel in Microtonic.
+	selectChannel: function(channel) {
+		select("channel", +channel);
+		patternTransformer.refresh();
+	},
+
 	patternLetter: function(index) {
 		return String.fromCharCode(97 + index);
 	},
