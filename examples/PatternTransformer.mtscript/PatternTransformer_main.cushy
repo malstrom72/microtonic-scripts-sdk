@@ -177,7 +177,7 @@ autoexecs: {
     @transform(0, 1, thin, Every 2nd, Keep every other step and clear the rest, 4)
     @transform(1, 1, doubleTime, Double time, Play the steps twice as fast, 5)
     @transform(2, 1, half, Half time, Play the steps half as fast, 6)
-    @transform(3, 1, alter, Alter, Make a variation by swapping parts of the rhythm at random, 7)
+    @transform(3, 1, alter, Alter, Vary the rhythm at random or shuffle only the accents or fills, 7)
 
     {
         type: "caption"
