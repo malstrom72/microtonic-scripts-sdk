@@ -14,16 +14,11 @@ if (!this.patternTransformer) {
 		chainBlocks: "[]",
 		chainCells: "[]",
 		chainBands: "[]",
-		chainLayout: null,
-		chainPitch: 5,
-		chainGroup: 1,
-		chainCellW: 4,
-		chainCellH: 4,
-		chainRowH: 5,
-		chainHead: 12,
-		chainNumY: -1,
-		playhead: "[0,0,0,0,0,0]",
-		chainMouse: "",
+		chainMetrics: "[5,1,4,4,5,12,-1]",
+		chainMouseY: 0,
+		gridLayout: null,
+		playLine: "[0,0,0,0,0,0]",
+		slowTick: false,
 		selRow: 0,
 		steps: 16,
 		patternLabel: "",
@@ -48,29 +43,38 @@ Object.assign(patternTransformer, {
 		patternTransformer.uiOpen = false;
 	},
 
-	// Runs on every tick. Redraws the window when the pattern, the preset, the selected channel or the selected
-	// pattern has changed.
+	// Runs on every tick and moves the play line. On every other tick it also redraws the window when the pattern, the
+	// preset, the selected channel or the selected pattern has changed. A knob that is turned changes the preset on
+	// every tick, and redrawing the window costs much more than moving the line.
 	sync: function() {
+		var presetId;
+
 		if (!patternTransformer.uiOpen) {
 			return;
 		}
 
-		var presetId = getElementId("preset");
+		patternTransformer.slowTick = !patternTransformer.slowTick;
 
-		if (presetId !== patternTransformer.lastPresetId) {
-			// The document changed and it was not one of the transforms (they record the id they leave behind), for
-			// example an undo. The status line no longer describes the pattern.
-			patternTransformer.statusText = patternTransformer.IDLE_STATUS;
+		if (patternTransformer.slowTick) {
+			presetId = getElementId("preset");
+
+			if (presetId !== patternTransformer.lastPresetId) {
+				// The document changed and it was not one of the transforms (they record the id they leave behind), for
+				// example an undo. The status line no longer describes the pattern.
+				patternTransformer.statusText = patternTransformer.IDLE_STATUS;
+			}
+
+			if (presetId !== patternTransformer.lastPresetId
+					|| getElementId("pattern") !== patternTransformer.lastPatternId
+					|| selected("channel") !== patternTransformer.selRow
+					|| selected("pattern") !== patternTransformer.lastSelPattern) {
+				// This moves the play line too.
+				patternTransformer.refresh();
+				return;
+			}
 		}
 
-		if (presetId !== patternTransformer.lastPresetId
-				|| getElementId("pattern") !== patternTransformer.lastPatternId
-				|| selected("channel") !== patternTransformer.selRow
-				|| selected("pattern") !== patternTransformer.lastSelPattern) {
-			patternTransformer.refresh();
-		} else {
-			patternTransformer.refreshPlayhead();
-		}
+		patternTransformer.refreshPlayLine();
 	},
 
 	// A press on a row of the grid selects that channel in Microtonic.
@@ -80,10 +84,10 @@ Object.assign(patternTransformer, {
 	},
 
 	// A press on the chain grid selects the channel of the row under the mouse, in whichever line of blocks it is.
-	// `chainMouse` is the position of the mouse in the grid, as "x,y".
+	// `chainMouseY` is how far down the grid the mouse is.
 	selectChainChannel: function() {
-		var layout = patternTransformer.chainLayout;
-		var y = +("" + patternTransformer.chainMouse).split(",")[1];
+		var layout = patternTransformer.gridLayout;
+		var y = +patternTransformer.chainMouseY;
 		var line;
 		var row;
 
@@ -92,7 +96,7 @@ Object.assign(patternTransformer, {
 		}
 
 		for (line = 0; line < layout.lines; ++line) {
-			row = Math.floor((y - (layout.top + line * layout.lineH + layout.head)) / layout.rowH);
+			row = Math.floor((y - patternTransformer.rowsTop(layout, line)) / layout.rowH);
 
 			if (row >= 0 && row < CHANNEL_COUNT) {
 				patternTransformer.selectChannel(CHANNEL_COUNT - 1 - row);
@@ -109,6 +113,28 @@ Object.assign(patternTransformer, {
 		return patternTransformer.patternLetter(first) + "-" + patternTransformer.patternLetter(last);
 	},
 
+	// The text of an IVG list. A vector view takes its lists as text, not as JavaScript arrays.
+	ivgList: function(items) {
+		return "[" + items.join(",") + "]";
+	},
+
+	// What is on a step of a channel: 0 for nothing, else 1 = a trigger, 2 = accented, 3 = filled, 4 = accented and
+	// filled.
+	stepState: function(channel, step) {
+		return channel.triggers[step] ? (1 + (channel.accents[step] ? 1 : 0) + (channel.fills[step] ? 2 : 0)) : 0;
+	},
+
+	// How far step `step` is from the first step of its pattern, in a grid with the steps `layout.pitch` apart and
+	// `layout.group` more after every fourth.
+	stepX: function(layout, step) {
+		return step * layout.pitch + Math.floor(step / 4) * layout.group;
+	},
+
+	// The top of the rows of line `line` of the chain grid, under its pattern letters.
+	rowsTop: function(layout, line) {
+		return layout.top + line * layout.lineH + layout.head;
+	},
+
 	// Rebuilds everything the window shows from the document.
 	refresh: function() {
 		var pattern = getElement("pattern");
@@ -120,24 +146,22 @@ Object.assign(patternTransformer, {
 		var mutes = [ ];
 		var ch;
 		var step;
+		var state;
 
 		for (ch = 0; ch < CHANNEL_COUNT; ++ch) {
 			mutes.push(preset.mutes[ch] ? 1 : 0);
 
-			var triggers = pattern.channels[ch].triggers;
-			var accents = pattern.channels[ch].accents;
-			var fills = pattern.channels[ch].fills;
-
 			for (step = 0; step < PATTERN_STEP_COUNT; ++step) {
-				if (triggers[step]) {
-					parts.push("[" + step + "," + ch + "," + (1 + (accents[step] ? 1 : 0) + (fills[step] ? 2 : 0)) + "]");
+				state = patternTransformer.stepState(pattern.channels[ch], step);
+
+				if (state) {
+					parts.push(patternTransformer.ivgList([ step, ch, state ]));
 				}
 			}
 		}
 
-		// The grid's vector view takes the cells as the text of an IVG array, not as a JavaScript array.
-		patternTransformer.cells = "[" + parts.join(",") + "]";
-		patternTransformer.mutes = "[" + mutes.join(",") + "]";
+		patternTransformer.cells = patternTransformer.ivgList(parts);
+		patternTransformer.mutes = patternTransformer.ivgList(mutes);
 		patternTransformer.selRow = selected("channel");
 		patternTransformer.steps = pattern.steps;
 
@@ -150,6 +174,17 @@ Object.assign(patternTransformer, {
 
 		if (showChain) {
 			patternTransformer.refreshChain(preset, range, current);
+		} else {
+			// The single grid as PatternTransformer_board.ivg draws it, for the play line: the steps start 32 pixels
+			// in, are 20 apart with 4 more after every fourth and 16 wide. The line is 4 pixels under the lowest row.
+			patternTransformer.gridLayout = {
+				first: current,
+				spans: [ { x: 32, y: 170, steps: pattern.steps } ],
+				pitch: 20,
+				group: 4,
+				cellW: 16,
+				thick: 3
+			};
 		}
 
 		patternTransformer.patternLabel = "Pattern " + patternTransformer.patternLetter(current);
@@ -161,7 +196,7 @@ Object.assign(patternTransformer, {
 		patternTransformer.lastPresetId = getElementId("preset");
 		patternTransformer.lastSelPattern = current;
 
-		patternTransformer.refreshPlayhead();
+		patternTransformer.refreshPlayLine();
 	},
 
 	// Where everything goes in the chain grid, for a chain of `count` patterns. The grid is 376 by 176. Up to four
@@ -180,6 +215,8 @@ Object.assign(patternTransformer, {
 		var head = (lines === 1) ? 14 : 12;
 		var rowH = (lines === 1) ? 19 : Math.floor((164 - lines * head - (lines - 1) * 4) / (lines * CHANNEL_COUNT));
 		var lineH = head + CHANNEL_COUNT * rowH + 4;
+		// High rows have space between the steps of one channel and the next. Low rows have the steps one pixel apart.
+		var tall = (rowH >= 16);
 
 		return {
 			numbers: numbers,
@@ -195,16 +232,21 @@ Object.assign(patternTransformer, {
 			head: head,
 			rowH: rowH,
 			lineH: lineH,
+			rowPad: tall ? 2 : 0,
 			cellW: pitch - ((pitch >= 8) ? 2 : 1),
-			cellH: rowH - ((rowH >= 16) ? 4 : 1)
+			cellH: rowH - (tall ? 4 : 1),
+			// The height of the play line.
+			thick: tall ? 3 : 2
 		};
 	},
 
 	// Rebuilds what the chain grid shows: the patterns from range[0] to range[1], each with its played steps.
 	refreshChain: function(preset, range, current) {
+		var list = patternTransformer.ivgList;
 		var layout = patternTransformer.layoutChain(range[1] - range[0] + 1);
-		var selRow = selected("channel");
-		var rowPad = (layout.rowH >= 16) ? 2 : 0;
+		var selRow = patternTransformer.selRow;
+		// Low rows have no space between them, so the band of the selected channel starts one pixel higher there.
+		var grow = layout.rowPad ? 0 : 1;
 		var blocks = [ ];
 		var cells = [ ];
 		var bands = [ ];
@@ -212,105 +254,77 @@ Object.assign(patternTransformer, {
 		var i;
 		var ch;
 		var step;
+		var state;
 
 		for (i = range[0]; i <= range[1]; ++i) {
 			var index = i - range[0];
 			var pattern = preset.patterns[i];
 			var steps = pattern.steps;
+			var width = patternTransformer.stepX(layout, steps - 1) + layout.cellW;
 			var x = layout.left + (index % layout.perLine) * (layout.blockW + layout.gap);
-			var y = layout.top + Math.floor(index / layout.perLine) * layout.lineH + layout.head;
+			var y = patternTransformer.rowsTop(layout, Math.floor(index / layout.perLine));
 
-			blocks.push("[" + x + "," + (y + rowPad) + "," + steps + "," + patternTransformer.patternLetter(i) + ","
-					+ ((i === current) ? 1 : 0) + "]");
-			spans.push({ x: x, bottom: y + rowPad + (CHANNEL_COUNT - 1) * layout.rowH + layout.cellH, steps: steps });
+			blocks.push(list([ x, y + layout.rowPad, steps, patternTransformer.patternLetter(i), (i === current) ? 1 : 0 ]));
+
+			// For the play line, which goes under the lowest row.
+			spans.push({
+				x: x,
+				y: y + layout.rowPad + (CHANNEL_COUNT - 1) * layout.rowH + layout.cellH + layout.thick,
+				steps: steps
+			});
 
 			if (!layout.numbers) {
-				bands.push("[" + (x - 3) + "," + (y + (CHANNEL_COUNT - 1 - selRow) * layout.rowH - ((rowPad > 0) ? 0 : 1)) + ","
-						+ ((steps - 1) * layout.pitch + Math.floor((steps - 1) / 4) * layout.group + layout.cellW + 6) + ","
-						+ (layout.rowH + ((rowPad > 0) ? 0 : 1)) + "]");
+				bands.push(list([ x - 3, y + (CHANNEL_COUNT - 1 - selRow) * layout.rowH - grow, width + 6, layout.rowH + grow ]));
 			}
 
 			for (ch = 0; ch < CHANNEL_COUNT; ++ch) {
-				var triggers = pattern.channels[ch].triggers;
-				var accents = pattern.channels[ch].accents;
-				var fills = pattern.channels[ch].fills;
-
 				for (step = 0; step < steps; ++step) {
-					if (triggers[step]) {
-						cells.push("[" + (x + step * layout.pitch + Math.floor(step / 4) * layout.group) + ","
-								+ (y + (CHANNEL_COUNT - 1 - ch) * layout.rowH + rowPad) + "," + ch + ","
-								+ (1 + (accents[step] ? 1 : 0) + (fills[step] ? 2 : 0)) + "]");
+					state = patternTransformer.stepState(pattern.channels[ch], step);
+
+					if (state) {
+						cells.push(list([ x + patternTransformer.stepX(layout, step),
+								y + (CHANNEL_COUNT - 1 - ch) * layout.rowH + layout.rowPad, ch, state ]));
 					}
 				}
 			}
 		}
 
 		if (layout.numbers) {
-			bands.push("[4," + (layout.top + layout.head + (CHANNEL_COUNT - 1 - selRow) * layout.rowH) + ",368," + layout.rowH + "]");
+			bands.push(list([ 4, patternTransformer.rowsTop(layout, 0) + (CHANNEL_COUNT - 1 - selRow) * layout.rowH, 368,
+					layout.rowH ]));
 		}
 
-		// For the play line: the first pattern of the chain and where each of its patterns is drawn.
 		layout.first = range[0];
 		layout.spans = spans;
 
-		// The vector view takes the lists as the text of IVG arrays, not as JavaScript arrays.
-		patternTransformer.chainLayout = layout;
-		patternTransformer.chainPitch = layout.pitch;
-		patternTransformer.chainGroup = layout.group;
-		patternTransformer.chainCellW = layout.cellW;
-		patternTransformer.chainCellH = layout.cellH;
-		patternTransformer.chainRowH = layout.rowH;
-		patternTransformer.chainHead = layout.head;
-		patternTransformer.chainNumY = layout.numbers ? (layout.top + layout.head + rowPad) : -1;
-		patternTransformer.chainBlocks = "[" + blocks.join(",") + "]";
-		patternTransformer.chainCells = "[" + cells.join(",") + "]";
-		patternTransformer.chainBands = "[" + bands.join(",") + "]";
+		patternTransformer.gridLayout = layout;
+		patternTransformer.chainMetrics = list([ layout.pitch, layout.group, layout.cellW, layout.cellH, layout.rowH,
+				layout.head, layout.numbers ? (patternTransformer.rowsTop(layout, 0) + layout.rowPad) : -1 ]);
+		patternTransformer.chainBlocks = list(blocks);
+		patternTransformer.chainCells = list(cells);
+		patternTransformer.chainBands = list(bands);
 	},
 
-	// The play line under the pattern that plays, with a marker under the step that plays: [x, y, width, x of the
-	// marker, width of the marker, height]. The line is as long as the played steps of the pattern and the marker as wide
-	// as a step. In the single grid it shows while the selected pattern plays, in the chain grid under the pattern of the
-	// chain that plays. All 0 when nothing shown plays.
-	// Runs on every tick, and the line is a view of its own, so that the grid is not drawn again for every step.
-	refreshPlayhead: function() {
-		var layout = patternTransformer.chainLayout;
+	// Places the play line under the pattern that plays, with its marker under the step that plays:
+	// [x, y, width, x of the marker, width of the marker, height]. The line is as long as the played steps of the
+	// pattern and the marker as wide as a step. All 0 when the pattern that plays is not in the shown grid.
+	// `gridLayout.spans` says where the patterns of the shown grid are, from pattern `gridLayout.first` on.
+	refreshPlayLine: function() {
+		var layout = patternTransformer.gridLayout;
 		var visuals = getElement("visuals");
-		var line = "[0,0,0,0,0,0]";
+		var span = (layout && visuals.isPlaying) ? layout.spans[visuals.currentPattern - layout.first] : undefined;
+		var last;
 
-		if (!visuals.isPlaying) {
-			// Nothing plays.
-		} else if (patternTransformer.chainShown !== "true") {
-			if (visuals.currentPattern === patternTransformer.lastSelPattern) {
-				// The single grid: steps of 20 with 4 more after every fourth, 16 wide, from 32 pixels in.
-				line = patternTransformer.playLine(32, 170, patternTransformer.steps, visuals.currentStep, 20, 4, 16, 3);
-			}
-		} else if (layout) {
-			var span = layout.spans[visuals.currentPattern - layout.first];
-
-			if (span) {
-				var thick = (layout.rowH >= 16) ? 3 : 2;
-
-				line = patternTransformer.playLine(span.x, span.bottom + thick, span.steps, visuals.currentStep, layout.pitch,
-						layout.group, layout.cellW, thick);
-			}
+		if (!span) {
+			patternTransformer.playLine = "[0,0,0,0,0,0]";
+			return;
 		}
 
-		if (line !== patternTransformer.playhead) {
-			patternTransformer.playhead = line;
-		}
-	},
+		last = span.steps - 1;
 
-	// The play line of a pattern of `steps` played steps that is at `step`, for steps that are `pitch` apart with
-	// `group` more after every fourth and `cellW` wide.
-	playLine: function(x, y, steps, step, pitch, group, cellW, thick) {
-		var last = steps - 1;
-
-		step = Math.min(step, last);
-
-		return "[" + x + "," + y + ","
-				+ (last * pitch + Math.floor(last / 4) * group + cellW) + ","
-				+ (x + step * pitch + Math.floor(step / 4) * group) + "," + cellW + ","
-				+ thick + "]";
+		patternTransformer.playLine = patternTransformer.ivgList([ span.x, span.y,
+				patternTransformer.stepX(layout, last) + layout.cellW,
+				span.x + patternTransformer.stepX(layout, Math.min(visuals.currentStep, last)), layout.cellW, layout.thick ]);
 	},
 
 	// The chain that pattern `index` belongs to: the longest run of patterns around it that are chained together.

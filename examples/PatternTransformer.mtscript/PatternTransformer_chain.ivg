@@ -16,13 +16,10 @@
  * @param {number} selRow   selected channel, 0 to 7
  * @param {array}  mutes    one number for each channel from 1 to 8: 1 for a muted channel, else 0.
  *                          A muted channel has a paler number and paler triggers.
- * @param {number} pitch    distance from one step to the next
- * @param {number} group    extra space after every fourth step
- * @param {number} cellW    width of a step
- * @param {number} cellH    height of a step
- * @param {number} rowH     distance from one channel to the next
- * @param {number} head     height of the line with the pattern letters
- * @param {number} numY     top of the steps of channel 8 when the channel numbers are shown, else -1
+ * @param {array}  metrics  [pitch, group, cellW, cellH, rowH, head, numY]: the distance from one step to the next,
+ *                          the extra space after every fourth step, the width and the height of a step, the
+ *                          distance from one channel to the next, the height of the line with the pattern letters,
+ *                          and the top of the steps of channel 8 when the channel numbers are shown, else -1
  * @param {array}  bands    list of [x, y, width, height] for the bands behind the selected channel
  * @param {array}  blocks   list of [x, y, steps, letter, selected] for the patterns: the top left corner of the
  *                          first step of channel 8, the number of played steps, the letter and 1 for the selected
@@ -44,12 +41,13 @@ for m in:$mutes [
 	i = {$i + 1}
 ]
 
+$split $metrics into:pitch,group,cellW,cellH,rowH,head,numY
+
 corner = {($cellW >= 7) ? 2.5 : (($cellW >= 5) ? 1.5 : 1)}
 // A fill is a pale stripe near the bottom of the step, or along the bottom when the step is too low for that.
 footH = {($cellH >= 12) ? 2 : 1}
 footUp = {($cellH >= 12) ? 5 : (($cellH >= 6) ? 3 : 1)}
 
-// A fill keeps the opacity of the fill before it, so every fill after the first pale one states its own.
 pen none
 fill $bg
 RECT 0,0,376,176 rounded:4
@@ -88,6 +86,7 @@ for b in:$blocks [
 
 for p in:$cells [
 	$split $p into:cx,cy,cch,cst
+	// A fill keeps the opacity of the fill before it, so both fills state theirs.
 	strength = {($(mute.$cch) != 0) ? 0.35 : 1}
 	fill {($cst == 2 || $cst == 4) ? $acc : $trig} opacity:$strength
 	RECT $cx,$cy,$cellW,$cellH rounded:$corner

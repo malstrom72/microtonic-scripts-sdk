@@ -21,7 +21,8 @@
 format IVG-2 requires:IMPD-1
 options aa-gamma:1.8
 
-// Geometry: rows are 20 high; step slots are 20 wide with 4 extra after every fourth; a cell is 16x16.
+// Geometry: rows are 20 high; step slots are 20 wide with 4 extra after every fourth; a cell is 16x16. The rows of
+// the `channelRow` views in the .cushy file and the play line in `refresh` in the .js file follow these numbers.
 left = 32
 top = 8
 

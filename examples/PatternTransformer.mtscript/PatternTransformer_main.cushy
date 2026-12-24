@@ -29,6 +29,8 @@
 // an 88-pixel column and a 288-pixel segmented control to the right of it. The four transform buttons are 88 wide
 // with 8 between them.
 @define margin=12
+@define gridY=12
+@define gridBounds=@margin, @gridY, 376, 176
 @define controlX=100
 @define channelsY=200
 @define layersY=232
@@ -98,14 +100,14 @@
 @begin playLine
     {
         type: "vector"
-        bounds: { @margin, 12, 376, 176 }
-        file: "@scriptRoot/PatternTransformer_playhead"
+        bounds: { @gridBounds }
+        file: "@scriptRoot/PatternTransformer_playline"
         defines: {
             "track": "@selectedCellColor"
             "marker": "@frameColor"
         }
         bindings: {
-            "line": @script.playhead
+            "line": @script.playLine
         }
     }
 @end
@@ -115,7 +117,7 @@
 @begin channelRow(channel, number)
     {
         type: "click"
-        bounds: { @margin + 4, 12 + 8 + (7 - @channel) * 20, 368, 20 }
+        bounds: { @margin + 4, @gridY + 8 + (7 - @channel) * 20, 368, 20 }
         action: "@script.selectChannel"
         params: @channel
         mask: "press"
@@ -171,7 +173,7 @@ autoexecs: {
         views: {
             {
                 type: "vector"
-                bounds: { @margin, 12, 376, 176 }
+                bounds: { @gridBounds }
                 file: "@scriptRoot/PatternTransformer_board"
                 defines: {
                     "bg": "@panelColor"
@@ -208,7 +210,7 @@ autoexecs: {
         views: {
             {
                 type: "vector"
-                bounds: { @margin, 12, 376, 176 }
+                bounds: { @gridBounds }
                 file: "@scriptRoot/PatternTransformer_chain"
                 defines: {
                     "bg": "@panelColor"
@@ -226,13 +228,7 @@ autoexecs: {
                 bindings: {
                     "selRow": @script.selRow
                     "mutes": @script.mutes
-                    "pitch": @script.chainPitch
-                    "group": @script.chainGroup
-                    "cellW": @script.chainCellW
-                    "cellH": @script.chainCellH
-                    "rowH": @script.chainRowH
-                    "head": @script.chainHead
-                    "numY": @script.chainNumY
+                    "metrics": @script.chainMetrics
                     "bands": @script.chainBands
                     "blocks": @script.chainBlocks
                     "cells": @script.chainCells
@@ -242,10 +238,10 @@ autoexecs: {
             // The rows are in other places for every length of chain, so the script finds the row under the mouse.
             {
                 type: "click"
-                bounds: { @margin, 12, 376, 176 }
+                bounds: { @gridBounds }
                 action: "@script.selectChainChannel"
                 mask: "press"
-                mousePosition: { xy: @script.chainMouse }
+                mousePosition: { y: @script.chainMouseY }
                 hint: "Press a row to select its channel"
             }
         }

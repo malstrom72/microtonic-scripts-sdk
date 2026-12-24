@@ -1,7 +1,6 @@
 /**
  * The play line of the grids of PatternTransformer: a thin line under the pattern that plays, with a marker under
- * the step that plays. A 376x176 view of its own on top of the grid, so that the grid is not drawn again for every
- * step.
+ * the step that plays. It is drawn in a 376x176 view on top of the grid.
  * @param {color} track  the line
  * @param {color} marker the marker
  * @param {array} line   [x, y, width, x of the marker, width of the marker, height]; nothing is drawn when the width
