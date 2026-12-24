@@ -143,7 +143,7 @@ autoexecs: {
     { action: "set", params: { @script.windowZOrder, 0 }, onReload: false }
     { action: "@script.startup", onReload: false }
     { action: "@script.shutdown", onClose: true, onReload: false }
-    { action: "@script.sync", repeat: 1/15 }
+    { action: "@script.sync", repeat: 1/30 }
 }
 
 @window(120, 70, @width, @height, "PatternTransformer", @backgroundColor, @frameColor, white, @script, @<
@@ -218,6 +218,18 @@ autoexecs: {
                     "bands": @script.chainBands
                     "blocks": @script.chainBlocks
                     "cells": @script.chainCells
+                }
+            }
+            {
+                type: "vector"
+                bounds: { @margin, 12, 376, 176 }
+                file: "@scriptRoot/PatternTransformer_playhead"
+                defines: {
+                    "track": "@selectedCellColor"
+                    "played": "@frameColor"
+                }
+                bindings: {
+                    "line": @script.chainPlay
                 }
             }
             // The rows are in other places for every length of chain, so the script finds the row under the mouse.

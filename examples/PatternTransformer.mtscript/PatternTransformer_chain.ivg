@@ -71,8 +71,9 @@ for b in:$blocks [
 	$split $b into:px,py,pn,pl,pc
 	w = {($pn - 1)*$pitch + floor(($pn - 1)/4)*$group + $cellW}
 	if {$pc != 0} [
+		// Wide and high enough for every letter: h and l reach up, g and j reach down.
 		fill $mark
-		RECT {$px + floor($w/2) - 9},{$py - $head + 1},18,{$head - 3} rounded:3
+		RECT {$px + floor($w/2) - 11},{$py - $head},22,{$head - 1} rounded:{($head > 12) ? 4 : 3.5}
 	]
 	font sans-serif size:{($head > 12) ? 10 : 9} color:{($pc != 0) ? $selNum : $num}
 	TEXT at:{$px + floor($w/2)},{$py - (($head > 12) ? 5 : 4)} anchor:center $pl

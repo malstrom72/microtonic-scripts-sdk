@@ -20,8 +20,9 @@ if (!this.patternTransformer) {
 		chainCellW: 4,
 		chainCellH: 4,
 		chainRowH: 5,
-		chainHead: 11,
+		chainHead: 12,
 		chainNumY: -1,
+		chainPlay: "[0,0,0,0,0]",
 		chainMouse: "",
 		selRow: 0,
 		steps: 16,
@@ -67,6 +68,8 @@ Object.assign(patternTransformer, {
 				|| selected("channel") !== patternTransformer.selRow
 				|| selected("pattern") !== patternTransformer.lastSelPattern) {
 			patternTransformer.refresh();
+		} else {
+			patternTransformer.refreshPlayhead();
 		}
 	},
 
@@ -172,7 +175,7 @@ Object.assign(patternTransformer, {
 		var room = 370 - leftEdge;
 		var pitch = Math.floor((room - (perLine - 1) * gap - perLine * 3 * group) / (PATTERN_STEP_COUNT * perLine));
 		var blockW = PATTERN_STEP_COUNT * pitch + 3 * group;
-		var head = (lines === 1) ? 14 : 11;
+		var head = (lines === 1) ? 14 : 12;
 		var rowH = (lines === 1) ? 19 : Math.floor((164 - lines * head - (lines - 1) * 4) / (lines * CHANNEL_COUNT));
 		var lineH = head + CHANNEL_COUNT * rowH + 4;
 
@@ -185,7 +188,8 @@ Object.assign(patternTransformer, {
 			pitch: pitch,
 			blockW: blockW,
 			left: leftEdge + Math.floor((room - perLine * blockW - (perLine - 1) * gap) / 2),
-			top: Math.floor((176 - lines * lineH + 4) / 2),
+			// One line sits a little high, to leave room for the progress line under it.
+			top: (lines === 1) ? 3 : Math.floor((176 - lines * lineH + 4) / 2),
 			head: head,
 			rowH: rowH,
 			lineH: lineH,
@@ -202,6 +206,7 @@ Object.assign(patternTransformer, {
 		var blocks = [ ];
 		var cells = [ ];
 		var bands = [ ];
+		var spans = [ ];
 		var i;
 		var ch;
 		var step;
@@ -215,6 +220,7 @@ Object.assign(patternTransformer, {
 
 			blocks.push("[" + x + "," + (y + rowPad) + "," + steps + "," + patternTransformer.patternLetter(i) + ","
 					+ ((i === current) ? 1 : 0) + "]");
+			spans.push({ x: x, bottom: y + rowPad + (CHANNEL_COUNT - 1) * layout.rowH + layout.cellH, steps: steps });
 
 			if (!layout.numbers) {
 				bands.push("[" + (x - 3) + "," + (y + (CHANNEL_COUNT - 1 - selRow) * layout.rowH - ((rowPad > 0) ? 0 : 1)) + ","
@@ -241,6 +247,10 @@ Object.assign(patternTransformer, {
 			bands.push("[4," + (layout.top + layout.head + (CHANNEL_COUNT - 1 - selRow) * layout.rowH) + ",368," + layout.rowH + "]");
 		}
 
+		// For the progress line: the first pattern of the chain and where each of its patterns is drawn.
+		layout.first = range[0];
+		layout.spans = spans;
+
 		// The vector view takes the lists as the text of IVG arrays, not as JavaScript arrays.
 		patternTransformer.chainLayout = layout;
 		patternTransformer.chainPitch = layout.pitch;
@@ -253,6 +263,36 @@ Object.assign(patternTransformer, {
 		patternTransformer.chainBlocks = "[" + blocks.join(",") + "]";
 		patternTransformer.chainCells = "[" + cells.join(",") + "]";
 		patternTransformer.chainBands = "[" + bands.join(",") + "]";
+		patternTransformer.refreshPlayhead();
+	},
+
+	// The progress line under the pattern of the shown chain that plays: [x, y, width, played width, height]. It
+	// reaches to the end of the step that plays. All 0 when the chain is not shown or none of its patterns plays.
+	// Runs on every tick, and the line is a view of its own, so that the grid is not drawn again for every step.
+	refreshPlayhead: function() {
+		var layout = patternTransformer.chainLayout;
+		var line = "[0,0,0,0,0]";
+
+		if (layout && patternTransformer.chainShown === "true") {
+			var visuals = getElement("visuals");
+			var span = visuals.isPlaying ? layout.spans[visuals.currentPattern - layout.first] : undefined;
+
+			if (span) {
+				var step = Math.min(visuals.currentStep, span.steps - 1);
+				var last = span.steps - 1;
+
+				var thick = (layout.rowH >= 16) ? 3 : 2;
+
+				line = "[" + span.x + "," + (span.bottom + thick) + ","
+						+ (last * layout.pitch + Math.floor(last / 4) * layout.group + layout.cellW) + ","
+						+ (step * layout.pitch + Math.floor(step / 4) * layout.group + layout.cellW) + ","
+						+ thick + "]";
+			}
+		}
+
+		if (line !== patternTransformer.chainPlay) {
+			patternTransformer.chainPlay = line;
+		}
 	},
 
 	// The chain that pattern `index` belongs to: the longest run of patterns around it that are chained together.
