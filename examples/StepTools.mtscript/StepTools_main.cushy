@@ -2,8 +2,8 @@
 
 @define width=404
 @define height=456
-@define scriptRoot=PatternTransformer.mtscript
-@define script=patternTransformer
+@define scriptRoot=StepTools.mtscript
+@define script=stepTools
 
 @define backgroundColor=#F6F1E3
 @define panelColor=#FCF9F0
@@ -29,6 +29,8 @@
 // an 88-pixel column and a 288-pixel segmented control to the right of it. The four transform buttons are 88 wide
 // with 8 between them.
 @define margin=12
+@define gridY=12
+@define gridBounds=@margin, @gridY, 376, 176
 @define controlX=100
 @define channelsY=200
 @define layersY=232
@@ -48,18 +50,18 @@
 // The three looks of one segment: not chosen, chosen and pressed.
 @begin segmentStyles(w, pos)
         standard: {
-            image: { ivgFile: "@scriptRoot/PatternTransformer_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@panelColor", "line": "@lineColor" } }
+            image: { ivgFile: "@scriptRoot/StepTools_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@panelColor", "line": "@lineColor" } }
             font: { ivgfont: "sans-serif", size: 10, color: "@mutedTextColor" }
         }
         checked: {
-            image: { ivgFile: "@scriptRoot/PatternTransformer_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@selectedColor", "line": "@lineColor" } }
+            image: { ivgFile: "@scriptRoot/StepTools_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@selectedColor", "line": "@lineColor" } }
             font: { ivgfont: "sans-serif", size: 10, color: "@textColor" }
         }
         down: {
-            image: { ivgFile: "@scriptRoot/PatternTransformer_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@bandColor", "line": "@lineColor" } }
+            image: { ivgFile: "@scriptRoot/StepTools_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@bandColor", "line": "@lineColor" } }
         }
         checkedDown: {
-            image: { ivgFile: "@scriptRoot/PatternTransformer_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@selectedColor", "line": "@lineColor" } }
+            image: { ivgFile: "@scriptRoot/StepTools_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@selectedColor", "line": "@lineColor" } }
         }
         disabled: {
             font: { ivgfont: "sans-serif", size: 10, color: "@disabledTextColor" }
@@ -93,6 +95,36 @@
     }
 @end
 
+// The play line under the pattern that plays, with a marker under the step that plays. It lies on top of the grid as
+// a view of its own, so that the grid is not drawn again for every step.
+@begin playLine
+    {
+        type: "vector"
+        bounds: { @gridBounds }
+        file: "@scriptRoot/StepTools_playline"
+        defines: {
+            "track": "@selectedCellColor"
+            "marker": "@frameColor"
+        }
+        bindings: {
+            "line": @script.playLine
+        }
+    }
+@end
+
+// One row of the grid, which selects its channel when it is pressed. The rows are 20 high from 8 pixels into the grid,
+// with channel 8 at the top.
+@begin channelRow(channel, number)
+    {
+        type: "click"
+        bounds: { @margin + 4, @gridY + 8 + (7 - @channel) * 20, 368, 20 }
+        action: "@script.selectChannel"
+        params: @channel
+        mask: "press"
+        hint: "Select channel @number"
+    }
+@end
+
 @begin transform(column, row, method, label, hint, which)
     {
         type: "button"
@@ -105,7 +137,7 @@
             fill: "@buttonColor"
             frame: { color: "@buttonLineColor", stroke: 1 }
             font: { ivgfont: "sans-serif", size: 10, color: "@textColor" }
-            icon: { ivgFile: "@scriptRoot/PatternTransformer_icons", defines: { "which": "@which", "col": "@textColor" }, offset: { 0, -7 } }
+            icon: { ivgFile: "@scriptRoot/StepTools_icons", defines: { "which": "@which", "col": "@textColor" }, offset: { 0, -7 } }
         }
         down: {
             fill: "@buttonDownColor"
@@ -130,28 +162,88 @@ autoexecs: {
     { action: "set", params: { @script.windowZOrder, 0 }, onReload: false }
     { action: "@script.startup", onReload: false }
     { action: "@script.shutdown", onClose: true, onReload: false }
-    { action: "@script.sync", repeat: 1/15 }
+    { action: "@script.sync", repeat: 1/30 }
 }
 
-@window(120, 70, @width, @height, "PatternTransformer", @backgroundColor, @frameColor, white, @script, @<
+@window(120, 70, @width, @height, "StepTools", @backgroundColor, @frameColor, white, @script, @<
+    // The grid shows the selected pattern, or the whole chain while the transforms work on the chain.
     {
-        type: "vector"
-        bounds: { @margin, 12, 376, 176 }
-        file: "@scriptRoot/PatternTransformer_board"
-        defines: {
-            "bg": "@panelColor"
-            "band": "@bandColor"
-            "cell": "@cellColor"
-            "selCell": "@selectedCellColor"
-            "trig": "@triggerColor"
-            "dot": "@accentDotColor"
-            "num": "@dimTextColor"
-            "selNum": "@textColor"
+        type: "group"
+        visibility: @script.patternShown
+        views: {
+            {
+                type: "vector"
+                bounds: { @gridBounds }
+                file: "@scriptRoot/StepTools_board"
+                defines: {
+                    "bg": "@panelColor"
+                    "band": "@bandColor"
+                    "cell": "@cellColor"
+                    "selCell": "@selectedCellColor"
+                    "trig": "@triggerColor"
+                    "dot": "@accentDotColor"
+                    "num": "@dimTextColor"
+                    "selNum": "@textColor"
+                    "muteNum": "@disabledTextColor"
+                }
+                bindings: {
+                    "cells": @script.cells
+                    "selRow": @script.selRow
+                    "mutes": @script.mutes
+                    "steps": @script.steps
+                }
+            }
+            @playLine
+            @channelRow(0, 1)
+            @channelRow(1, 2)
+            @channelRow(2, 3)
+            @channelRow(3, 4)
+            @channelRow(4, 5)
+            @channelRow(5, 6)
+            @channelRow(6, 7)
+            @channelRow(7, 8)
         }
-        bindings: {
-            "cells": @script.cells
-            "selRow": @script.selRow
-            "steps": @script.steps
+    }
+    {
+        type: "group"
+        visibility: @script.chainShown
+        views: {
+            {
+                type: "vector"
+                bounds: { @gridBounds }
+                file: "@scriptRoot/StepTools_chain"
+                defines: {
+                    "bg": "@panelColor"
+                    "band": "@bandColor"
+                    "mark": "@selectedColor"
+                    "cell": "@cellColor"
+                    "selCell": "@selectedCellColor"
+                    "trig": "@triggerColor"
+                    "acc": "@frameColor"
+                    "foot": "@accentDotColor"
+                    "num": "@dimTextColor"
+                    "selNum": "@textColor"
+                    "muteNum": "@disabledTextColor"
+                }
+                bindings: {
+                    "selRow": @script.selRow
+                    "mutes": @script.mutes
+                    "metrics": @script.chainMetrics
+                    "bands": @script.chainBands
+                    "blocks": @script.chainBlocks
+                    "cells": @script.chainCells
+                }
+            }
+            @playLine
+            // The rows are in other places for every length of chain, so the script finds the row under the mouse.
+            {
+                type: "click"
+                bounds: { @gridBounds }
+                action: "@script.selectChainChannel"
+                mask: "press"
+                mousePosition: { y: @script.chainMouseY }
+                hint: "Press a row to select its channel"
+            }
         }
     }
 

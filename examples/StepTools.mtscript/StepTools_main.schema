@@ -1,0 +1,22 @@
+include: ../../Microtonic Resources/microtonic.schema
+resources: ../
+resources: ../../Microtonic Resources
+
+<actions> = <microtonicAction>
+        | { action: "stepTools.startup" }
+        | { action: "stepTools.shutdown" }
+        | { action: "stepTools.sync" }
+        | { action: "stepTools.selectChannel", params: <int> }
+        | { action: "stepTools.selectChainChannel" }
+        | { action: "stepTools.usePattern" }
+        | { action: "stepTools.useChain" }
+        | { action: "stepTools.reverse" }
+        | { action: "stepTools.rotl" }
+        | { action: "stepTools.rotr" }
+        | { action: "stepTools.invert" }
+        | { action: "stepTools.thin" }
+        | { action: "stepTools.doubleTime" }
+        | { action: "stepTools.half" }
+        | { action: "stepTools.alter" }
+
+<view> = <microtonicView>

@@ -1,0 +1,24 @@
+/**
+ * The play line of the grids of StepTools: a thin line under the pattern that plays, with a marker under
+ * the step that plays. It is drawn in a 376x176 view on top of the grid.
+ * @param {color} track  the line
+ * @param {color} marker the marker
+ * @param {array} line   [x, y, width, x of the marker, width of the marker, height]; nothing is drawn when the width
+ *                       is 0
+ */
+
+format IVG-2 requires:IMPD-1
+options aa-gamma:1.8
+
+// Unpack a list into the variables named by `into`.
+split = call [ local e; local i=0; for e in:$into [ local into.$i=$e; i={$i+1} ]; i=0; for e in:$0 [ return {$into.$i}=$e; i={$i+1} ] ]
+
+$split $line into:lx,ly,lw,mx,mw,lh
+
+if {$lw > 0} [
+	pen none
+	fill $track
+	RECT $lx,$ly,$lw,$lh rounded:1
+	fill $marker
+	RECT $mx,$ly,$mw,$lh rounded:1
+]
