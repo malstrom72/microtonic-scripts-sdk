@@ -202,6 +202,12 @@ Object.assign(polyChain, {
 		this.lastSelected = c;
 
 		var preset = getElement("preset");
+		var ch;
+
+		for (ch = 0; ch < CHANNEL_COUNT; ++ch) {
+			this.loopRows[ch].setMuted(!!preset.mutes[ch]);
+		}
+
 		var range = this.walkChain(preset, c);
 		var s = range[0];
 		var e = range[1];
@@ -330,6 +336,10 @@ Object.assign(polyChain, {
 			this.endX = 0;
 			this.defaultOn = true;
 			this.changedOn = false;
+			// A muted channel has a paler number and paler triggers. The number is two views, one for each state.
+			this.muted = false;
+			this.mutedOn = false;
+			this.unmutedOn = true;
 			this.playX = 0;
 			this.playOn = false;
 			// The boundary the mouse is over in the input layer of the row, or "" when it is over none. The window
@@ -372,6 +382,14 @@ Object.assign(polyChain, {
 			this.length = length;
 			this.refreshCells();
 		},
+		setMuted: function(muted) {
+			if (muted !== this.muted) {
+				this.muted = muted;
+				this.mutedOn = muted;
+				this.unmutedOn = !muted;
+				this.refreshCells();
+			}
+		},
 		// The step of the source pattern that the loop plays at position `position` of the chain.
 		sourceStep: function(position) {
 			return this.start + (position % this.length);
@@ -393,15 +411,22 @@ Object.assign(polyChain, {
 			var trigger;
 			var accent;
 
+			// The cell images are in the `row` macro in PolyChain_main.cushy: 1 to 3 are a step outside the loop
+			// (empty, trigger, accent), 4 to 6 the same inside the loop, and 7 to 10 the triggers and accents of a
+			// muted channel, outside and then inside the loop.
 			for (step = 0; step < PATTERN_STEP_COUNT; ++step) {
 				if (source) {
 					inLoop = (step >= this.start && step < this.endBoundary());
 					trigger = source.channels[this.channel].triggers[step];
 					accent = source.channels[this.channel].accents[step];
 
-					this.cells[step] = inLoop
-						? (trigger ? (accent ? 6 : 5) : 4)
-						: (trigger ? (accent ? 3 : 2) : 1);
+					if (!trigger) {
+						this.cells[step] = (inLoop ? 4 : 1);
+					} else if (this.muted) {
+						this.cells[step] = (inLoop ? 9 : 7) + (accent ? 1 : 0);
+					} else {
+						this.cells[step] = (inLoop ? 5 : 2) + (accent ? 1 : 0);
+					}
 				} else {
 					this.cells[step] = 0;
 				}
@@ -479,6 +504,7 @@ Object.assign(polyChain, {
 
 		if (previous) {
 			row.setLoop(previous.start, previous.length);
+			row.setMuted(!!previous.muted);
 		}
 
 		polyChain.loopRows[ch] = row;
