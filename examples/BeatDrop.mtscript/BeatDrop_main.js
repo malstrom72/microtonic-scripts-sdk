@@ -55,7 +55,6 @@
 	//
 	// Persistent, rerun-safe state.
 	//
-	var doInit = false;
 	if (!this.beatdrop) {
 		this.beatdrop = {
 			board: [],				// ROWS*COLS cells of EMPTY/INERT/TRIG/ACCENT
@@ -68,24 +67,19 @@
 			paused: false,
 			piecesPlaced: 0,
 			lines: 0,
-			trigCount: 0,
-			loopSteps: 1,			// dynamic pattern length (steps that actually play)
-			patternIndex: 0,		// pattern slot being written / played
 
 			dirty: true,
 			lastDrop: 0,
 			mouseX: -1,
-			playRowNum: -1,			// playhead board row (numeric), -1 = not playing
 
 			// bound render strings
 			cells: '[]',
 			ghostCells: '[]',
 			nextCells: '[]',
-			playRow: '-1',			// bound to the board vector (string)
-			patternText: 'A',
-			trigText: '0',
+			playRow: '-1',			// board row that plays, -1 = not playing
+			patternText: 'A',		// pattern slot being written / played
 			linesText: '0',
-			loopText: '1',
+			loopText: '1',			// dynamic pattern length (steps that actually play)
 			statusText: '',
 			hintVisible: true,		// "PRESS PLAY" footer: hidden while playing, blinks while stopped + running
 			flashRows: '[]',		// rows flashing white during a line-clear strobe (bound)
@@ -98,9 +92,17 @@
 			windowPosition: '',
 			windowZOrder: ''
 		};
-		doInit = true;
 	}
 	var beatdrop = this.beatdrop;
+
+	// The text of an IVG list: the vector views take their lists as text.
+	function listText(items) { return '[' + items.join(',') + ']'; }
+
+	// 0..11 -> A..L (Microtonic pattern labels)
+	function patternLetter(index) { return String.fromCharCode(65 + index); }
+
+	// A piece is falling: not game over, not paused, not waiting for a line-clear strobe.
+	function isRunning() { return beatdrop.cur && !beatdrop.gameOver && !beatdrop.paused; }
 
 	// Cells of a piece at a rotation, in stable per-mino order: cell k is base cell k
 	// rotated `rot` quarter-turns clockwise within the piece's box ((x,y) -> (n-1-y,x)).
@@ -160,10 +162,14 @@
 		return beatdrop.bag.pop();
 	}
 
-	function spawn() {
-		var c = { type: beatdrop.nextType, rot: 0, x: SPAWN_X, y: 0, flags: beatdrop.nextFlags };
+	function rollNext() {
 		beatdrop.nextType = nextFromBag();
 		beatdrop.nextFlags = randomFlags();
+	}
+
+	function spawn() {
+		var c = { type: beatdrop.nextType, rot: 0, x: SPAWN_X, y: 0, flags: beatdrop.nextFlags };
+		rollNext();
 		beatdrop.cur = c;
 		beatdrop.dirty = true;
 		beatdrop.lastDrop = Date.now();
@@ -176,13 +182,17 @@
 	}
 
 	/*
-		Writes the bottom 16 rows into the selected pattern without touching play/stop. Callers save an undo point
-		first with `saveBeatDropUndo`. Only called on lock, new game and reload, never per frame.
+		Writes the bottom 16 rows into the selected pattern without touching play/stop. Only called on lock, new game
+		and reload, never per frame.
+
+		Every write saves an undo point first. The collapsing label merges new game, reload and drops into one undo item
+		that restores the pattern from before BeatDrop. Saving on every write, rather than tracking it in JS, stays
+		correct after an undo, which rewinds the document but not our JS state.
 	*/
 	function writePattern() {
-		var preset = getElement('preset');
 		var pi = selected('pattern');
-		beatdrop.patternIndex = pi;
+		saveUndo('BeatDrop on Pattern ' + patternLetter(pi), true);
+		var preset = getElement('preset');
 		var pat = preset.patterns[pi];
 		// Break the chain around this pattern so it loops in isolation, even after
 		// loading a preset whose patterns are chained: unset `chained` on the previous
@@ -195,62 +205,29 @@
 			pat.chained = false;
 		}
 
-		var b = beatdrop.board, count = 0, maxStep = -1;
+		var b = beatdrop.board, maxStep = -1;
 		for (var ch = 0; ch < COLS; ++ch) {
 			var chan = pat.channels[ch];
 			for (var s = 0; s < STEP_ROWS; ++s) {
 				var v = b[rowForStep(s) * COLS + ch];
 				if (v && s > maxStep) { maxStep = s; }		// any occupied cell extends the loop
-				var trig = (v >= TRIG);
-				chan.triggers[s] = trig;
+				chan.triggers[s] = (v >= TRIG);
 				chan.accents[s] = (v === ACCENT);
 				chan.fills[s] = false;
-				if (trig) { ++count; }
 			}
 		}
-		beatdrop.trigCount = count;
 
-		// Loop exactly at the last placed row: 3 stacked rows -> 3 steps. Clamped 1..16.
-		var loop = maxStep + 1;
-		if (loop < 1) { loop = 1; }
-		if (loop > STEP_ROWS) { loop = STEP_ROWS; }
-		pat.steps = loop;
-		beatdrop.loopSteps = loop;
+		// Loop exactly at the last placed row: 3 stacked rows -> 3 steps. An empty grid plays one step.
+		pat.steps = Math.max(maxStep + 1, 1);
 
 		preset.modified = true;
 		setElement('preset', preset);
+
+		beatdrop.patternText = patternLetter(pi);
+		beatdrop.loopText = '' + pat.steps;
 	}
 
-	// Classic Tetris row clear: a row full across all 8 channels clears and the rows
-	// above shift down (carrying their cell states). This is the relief valve so the
-	// well doesn't fill up as fast; it also keeps the beat evolving.
-	function clearLines() {
-		var b = beatdrop.board, cleared = 0;
-		for (var y = ROWS - 1; y >= 0; --y) {
-			var full = true;
-			for (var x = 0; x < COLS; ++x) {
-				if (!b[y * COLS + x]) { full = false; break; }
-			}
-			if (full) {
-				for (var yy = y; yy > 0; --yy) {
-					for (x = 0; x < COLS; ++x) {
-						b[yy * COLS + x] = b[(yy - 1) * COLS + x];
-					}
-				}
-				for (x = 0; x < COLS; ++x) { b[x] = EMPTY; }
-				++cleared;
-				++y;								// recheck this row index after the shift
-			}
-		}
-		if (cleared > 0) {
-			beatdrop.lines += cleared;
-			beatdrop.dirty = true;
-		}
-		return cleared;
-	}
-
-	// Rows completely filled across all channels (detection only; clearLines does
-	// the actual removal once the strobe finishes).
+	// Rows completely filled across all channels, from the top down.
 	function fullRows() {
 		var b = beatdrop.board, rows = [];
 		for (var y = 0; y < ROWS; ++y) {
@@ -261,17 +238,33 @@
 		return rows;
 	}
 
-	/*
-		Call before every pattern write. The collapsing label merges new game, reload and drops into one undo item that
-		restores the pattern from before BeatDrop. Saving on every write, rather than tracking it in JS, stays correct
-		after an undo, which rewinds the document but not our JS state.
-	*/
-	function saveBeatDropUndo() {
-		saveUndo('BeatDrop on Pattern ' + String.fromCharCode(65 + selected('pattern')), true);
+	// Classic Tetris row clear: a row full across all 8 channels clears and the rows
+	// above shift down (carrying their cell states). This is the relief valve so the
+	// well doesn't fill up as fast; it also keeps the beat evolving.
+	function clearLines() {
+		var b = beatdrop.board, rows = fullRows();
+		// Taking out a row and adding an empty one at the top leaves the rows below where they were, so the row
+		// numbers that are still to come stay right.
+		for (var i = 0; i < rows.length; ++i) {
+			b.splice(rows[i] * COLS, COLS);
+			for (var x = 0; x < COLS; ++x) { b.unshift(EMPTY); }
+		}
+		beatdrop.lines += rows.length;
+	}
+
+	// The board has settled after a lock: write it to the pattern and go on with the next piece, or end the game
+	// when the locked piece `over`-shot the top.
+	function finishLock(over) {
+		writePattern();
+		if (over) {
+			beatdrop.cur = null;
+			endGame();
+		} else {
+			spawn();
+		}
 	}
 
 	function lockPiece() {
-		saveBeatDropUndo();
 		var c = beatdrop.cur, sh = cellsOf(c.type, c.rot), b = beatdrop.board, over = false;
 		for (var i = 0; i < sh.length; ++i) {
 			var x = c.x + sh[i][0];
@@ -279,6 +272,7 @@
 			if (y < 0) { over = true; } else { b[y * COLS + x] = c.flags[i]; }
 		}
 		beatdrop.piecesPlaced += 1;
+		beatdrop.dirty = true;
 
 		// If this lock completed any rows, kick off the white-strobe clear and let
 		// the tick finish it (collapse + writePattern + spawn). Otherwise resolve now.
@@ -286,18 +280,14 @@
 		if (fr.length > 0) {
 			beatdrop.clearing = true;
 			beatdrop.clearStart = Date.now();
-			beatdrop.clearRowsStr = '[' + fr.join(',') + ']';
+			beatdrop.clearRowsStr = listText(fr);
 			beatdrop.clearOver = over;
 			beatdrop.flashRows = beatdrop.clearRowsStr;	// start on the "on" frame
 			beatdrop.cur = null;						// hide the just-locked piece during the flash
-			beatdrop.dirty = true;
 			return;
 		}
 
-		beatdrop.dirty = true;
-		writePattern();
-		if (over) { beatdrop.cur = null; endGame(); return; }
-		spawn();
+		finishLock(over);
 	}
 
 	// Drives the line-clear strobe from the tick; finishes by collapsing the rows.
@@ -307,18 +297,15 @@
 			beatdrop.clearing = false;
 			beatdrop.flashRows = '[]';
 			clearLines();				// actually remove the full rows + bump LINES
-			writePattern();				// pattern now reflects the collapsed board
-			beatdrop.dirty = true;
-			if (beatdrop.clearOver) { beatdrop.cur = null; endGame(); } else { spawn(); }
+			finishLock(beatdrop.clearOver);	// pattern now reflects the collapsed board
 			return;
 		}
 		var on = (Math.floor(elapsed / FLASH_HALF) % 2 === 0);
-		var s = on ? beatdrop.clearRowsStr : '[]';
-		if (s !== beatdrop.flashRows) { beatdrop.flashRows = s; beatdrop.dirty = true; }
+		beatdrop.flashRows = on ? beatdrop.clearRowsStr : '[]';
 	}
 
 	function desiredX() {
-		if (beatdrop.mouseX < 0 || !beatdrop.cur) { return beatdrop.cur ? beatdrop.cur.x : SPAWN_X; }
+		if (beatdrop.mouseX < 0) { return beatdrop.cur.x; }
 		var sh = cellsOf(beatdrop.cur.type, beatdrop.cur.rot);
 		var minDx = 99, maxDx = -99;
 		for (var i = 0; i < sh.length; ++i) {
@@ -332,17 +319,12 @@
 	function updatePlayhead() {
 		var visuals = getElement('visuals');
 		var playing = visuals.isPlaying;
-		var row = (playing ? rowForStep(visuals.currentStep) : -1);
-		if (row !== beatdrop.playRowNum) {
-			beatdrop.playRowNum = row;
-			beatdrop.playRow = '' + row;
-			beatdrop.dirty = true;
-		}
+		beatdrop.playRow = '' + (playing ? rowForStep(visuals.currentStep) : -1);
 		// "PRESS PLAY" footer: hidden once transport runs; blinks (~1s) while the
 		// game is actively running but stopped; steady otherwise (paused / over).
 		if (playing) {
 			beatdrop.hintVisible = false;
-		} else if (beatdrop.cur && !beatdrop.gameOver && !beatdrop.paused) {
+		} else if (isRunning()) {
 			beatdrop.hintVisible = (Math.floor(Date.now() / 500) % 2 === 0);
 		} else {
 			beatdrop.hintVisible = true;
@@ -354,7 +336,7 @@
 
 		if (beatdrop.clearing) {
 			tickClear();
-		} else if (beatdrop.cur && !beatdrop.gameOver && !beatdrop.paused) {
+		} else if (isRunning()) {
 			var c = beatdrop.cur;
 
 			var want = desiredX();
@@ -384,7 +366,7 @@
 	}
 
 	function rotate() {
-		if (!beatdrop.cur || beatdrop.gameOver || beatdrop.paused) { return; }
+		if (!isRunning()) { return; }
 		var c = beatdrop.cur, nr = (c.rot + 1) % 4;
 		for (var i = 0; i < KICKS.length; ++i) {
 			if (!collides(c.type, nr, c.x + KICKS[i], c.y)) {
@@ -396,11 +378,16 @@
 		}
 	}
 
+	// The row a piece comes to rest on when it falls straight down from where it is.
+	function landingY(c) {
+		var y = c.y;
+		while (!collides(c.type, c.rot, c.x, y + 1)) { y += 1; }
+		return y;
+	}
+
 	function hardDrop() {
-		if (!beatdrop.cur || beatdrop.gameOver || beatdrop.paused) { return; }
-		var c = beatdrop.cur;
-		while (!collides(c.type, c.rot, c.x, c.y + 1)) { c.y += 1; }
-		beatdrop.dirty = true;
+		if (!isRunning()) { return; }
+		beatdrop.cur.y = landingY(beatdrop.cur);
 		lockPiece();
 	}
 
@@ -415,10 +402,7 @@
 		beatdrop.clearing = false;	// cancel any in-flight line-clear strobe
 		beatdrop.flashRows = '[]';
 		beatdrop.bag = [];
-		beatdrop.nextType = nextFromBag();
-		beatdrop.nextFlags = randomFlags();
-		beatdrop.dirty = true;
-		saveBeatDropUndo();
+		rollNext();
 		writePattern();				// clears the pattern (you control play/stop in Microtonic)
 		spawn();
 	}
@@ -436,57 +420,49 @@
 		if (!isNaN(mx)) { beatdrop.mouseX = mx; }
 	}
 
-	function cellString(x, y, st) { return '[' + x + ',' + y + ',' + st + ']'; }
-
 	function render() {
 		var b = beatdrop.board, parts = [];
 		for (var i = 0; i < b.length; ++i) {
 			if (b[i]) {
 				var x = i % COLS;
 				var y = (i - x) / COLS;
-				parts.push(cellString(x, y, b[i]));
+				parts.push(listText([ x, y, b[i] ]));
 			}
 		}
 
 		var ghosts = [];
 		if (beatdrop.cur && !beatdrop.gameOver) {
 			var c = beatdrop.cur, sh = cellsOf(c.type, c.rot);
-			var gy = c.y;
-			while (!collides(c.type, c.rot, c.x, gy + 1)) { gy += 1; }
+			var gy = landingY(c);
 			for (var k = 0; k < sh.length; ++k) {
 				var gyy = gy + sh[k][1];
-				if (gyy >= 0) { ghosts.push('[' + (c.x + sh[k][0]) + ',' + gyy + ']'); }
+				if (gyy >= 0) { ghosts.push(listText([ c.x + sh[k][0], gyy ])); }
 			}
 			for (k = 0; k < sh.length; ++k) {
 				var ay = c.y + sh[k][1];
-				if (ay >= 0) { parts.push(cellString(c.x + sh[k][0], ay, c.flags[k])); }
+				if (ay >= 0) { parts.push(listText([ c.x + sh[k][0], ay, c.flags[k] ])); }
 			}
 		}
 
 		var np = [], ns = cellsOf(beatdrop.nextType, 0), maxnx = 0, m;
 		for (m = 0; m < ns.length; ++m) { if (ns[m][0] > maxnx) { maxnx = ns[m][0]; } }
 		for (m = 0; m < ns.length; ++m) {
-			np.push(cellString(maxnx - ns[m][0], ns[m][1], beatdrop.nextFlags[m]));	// mirror to match the flipped board
+			np.push(listText([ maxnx - ns[m][0], ns[m][1], beatdrop.nextFlags[m] ]));	// mirror to match the flipped board
 		}
 
-		beatdrop.cells = '[' + parts.join(',') + ']';
-		beatdrop.ghostCells = '[' + ghosts.join(',') + ']';
-		beatdrop.nextCells = '[' + np.join(',') + ']';
-		beatdrop.patternText = String.fromCharCode(65 + beatdrop.patternIndex);	// 0..11 -> A..L (Microtonic pattern labels)
-		beatdrop.trigText = '' + beatdrop.trigCount;
+		beatdrop.cells = listText(parts);
+		beatdrop.ghostCells = listText(ghosts);
+		beatdrop.nextCells = listText(np);
 		beatdrop.linesText = '' + beatdrop.lines;
-		beatdrop.loopText = '' + beatdrop.loopSteps;
 		beatdrop.statusText = beatdrop.gameOver ? 'GAME OVER' : (beatdrop.paused ? 'PAUSED' : '');
 	}
 
 	function startup() {
-		if (doInit || beatdrop.board.length === 0) {
+		if (beatdrop.board.length === 0) {
 			newGame();
 		} else {
+			// A line-clear strobe that was under way finishes on the next tick.
 			beatdrop.lastDrop = Date.now();
-			beatdrop.clearing = false;	// drop any half-finished strobe across a reload
-			beatdrop.flashRows = '[]';
-			saveBeatDropUndo();
 			writePattern();			// resync Microtonic with the current grid
 		}
 		render();
