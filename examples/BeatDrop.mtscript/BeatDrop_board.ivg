@@ -39,13 +39,11 @@ fill $zoneBg; RECT 0,$zy,$cw,{$bh - $zy}
 
 // playing-step highlight (drawn under the cells): translucent band + bright edges
 if {$playRow >= 0} [
-	pen none
-	fill $playhead
-	RECT 0,{$playRow * $cell},$cw,$cell
-	pen $playEdge width:2
 	yt = {$playRow * $cell}
+	fill $playhead
+	RECT 0,$yt,$cw,$cell
+	pen $playEdge width:2
 	path svg:[M0,$yt L$cw,$yt M0,{$yt + $cell} L$cw,{$yt + $cell}]
-	pen none
 ]
 
 // faint step separators inside the grid
@@ -82,15 +80,13 @@ for p in:$cells [
 			fill $inert
 			RECT 0.5,0.5,$g,$g rounded:2
 		] else: [
-			cc = {$cx==0?$c0:($cx==1?$c1:($cx==2?$c2:($cx==3?$c3:($cx==4?$c4:($cx==5?$c5:($cx==6?$c6:$c7))))))}
-			fill $cc
-			pen none
+			// the colour of the cell's channel: c0 to c7
+			fill {$c$cx}
 			RECT 0.5,0.5,$g,$g rounded:2
 			if {$st == 3} [
 				fill none
 				pen $accentPen width:1.5
 				RECT 2,2,{$g - 3},{$g - 3} rounded:2
-				pen none
 			]
 		]
 	]

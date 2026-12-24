@@ -4,13 +4,14 @@
 @define script=beatdrop
 
 // --- layout ---
-// cols=8 channels, rows=22 (bottom 16 = steps, zoneTop=rows-16), cell=16
+// 8 columns, one for each channel, and 22 rows of square cells. The bottom 16 rows are the steps, so the step grid
+// starts at row zoneTop = rows - 16.
 @define cols=8
 @define rows=22
 @define cell=18
 @define zoneTop=6
-@define boardW=144
-@define boardH=396
+@define boardW=@cols * @cell
+@define boardH=@rows * @cell
 @define nextCell=14
 @define panelX=170
 @define panelW=92
@@ -61,6 +62,54 @@
 @define btnDown=hsv(@uiHue,0.35,0.40)
 @define btnStroke=hsv(@uiHue,0.25,0.40)
 @define btnChecked=hsv(0.08,0.45,0.45)
+// what every state of a button has besides its fill
+@define btnLook=frame: { color: "@btnStroke", stroke: 1 }, font: @btnFont
+
+// A label of the side panel with the value under it.
+@begin stat(y, label, var)
+	{
+		type: "caption"
+		bounds: { @panelX, @y, @panelW,12 }
+		font: @labelFont
+		align: "left"
+		text: "@label"
+	}
+	{
+		type: "caption"
+		bounds: { @panelX, @y + 14, @panelW,22 }
+		font: @valueFont
+		align: "left"
+		text: "[var]@script.@var[/var]"
+	}
+@end
+
+// One line of the CONTROLS list in the side panel.
+@begin instruction(y, text)
+	{
+		type: "caption"
+		bounds: { @panelX, @y, @panelW,12 }
+		font: @instrFont
+		align: "left"
+		text: "@text"
+	}
+@end
+
+// One entry of the cell legend: a swatch and its name.
+@begin legend(x, color, w, text)
+	{
+		type: "rectangle"
+		bounds: { @x, 412, 12, 12 }
+		rounded: { 2, 2 }
+		fill: "@color"
+	}
+	{
+		type: "caption"
+		bounds: { @x + 16, 410, @w, 16 }
+		font: @labelFont
+		align: "middle left"
+		text: "@text"
+	}
+@end
 
 transitions: {
 	open:  { time: 0.1, scale: 90, opacity: 0 }
@@ -186,50 +235,9 @@ autoexecs: {
 		}
 	}
 
-	{
-		type: "caption"
-		bounds: { @panelX, 100, @panelW,12 }
-		font: @labelFont
-		align: "left"
-		text: "PATTERN"
-	}
-	{
-		type: "caption"
-		bounds: { @panelX, 114, @panelW,22 }
-		font: @valueFont
-		align: "left"
-		text: "[var]@script.patternText[/var]"
-	}
-
-	{
-		type: "caption"
-		bounds: { @panelX, 152, @panelW,12 }
-		font: @labelFont
-		align: "left"
-		text: "LINES"
-	}
-	{
-		type: "caption"
-		bounds: { @panelX, 166, @panelW,22 }
-		font: @valueFont
-		align: "left"
-		text: "[var]@script.linesText[/var]"
-	}
-
-	{
-		type: "caption"
-		bounds: { @panelX, 204, @panelW,12 }
-		font: @labelFont
-		align: "left"
-		text: "LOOP (STEPS)"
-	}
-	{
-		type: "caption"
-		bounds: { @panelX, 218, @panelW,22 }
-		font: @valueFont
-		align: "left"
-		text: "[var]@script.loopText[/var]"
-	}
+	@stat(100, PATTERN, patternText)
+	@stat(152, LINES, linesText)
+	@stat(204, @<LOOP (STEPS)@>, loopText)
 
 	{
 		type: "caption"
@@ -238,27 +246,9 @@ autoexecs: {
 		align: "left"
 		text: "CONTROLS"
 	}
-	{
-		type: "caption"
-		bounds: { @panelX, 272, @panelW,12 }
-		font: @instrFont
-		align: "left"
-		text: "Move: steer"
-	}
-	{
-		type: "caption"
-		bounds: { @panelX, 286, @panelW,12 }
-		font: @instrFont
-		align: "left"
-		text: "Left-click: drop"
-	}
-	{
-		type: "caption"
-		bounds: { @panelX, 300, @panelW,12 }
-		font: @instrFont
-		align: "left"
-		text: "Right-click: rotate"
-	}
+	@instruction(272, Move: steer)
+	@instruction(286, Left-click: drop)
+	@instruction(300, Right-click: rotate)
 
 	// ---- buttons ----
 	{
@@ -269,8 +259,8 @@ autoexecs: {
 		cursor: "hand"
 		hint: "Clear the grid and start over"
 		caption: { text: "NEW", offset: { 0, 0 } }
-		standard: { fill: "@btnFill", frame: { color: "@btnStroke", stroke: 1 }, font: @btnFont }
-		down:     { fill: "@btnDown", frame: { color: "@btnStroke", stroke: 1 }, font: @btnFont }
+		standard: { fill: "@btnFill", @btnLook }
+		down:     { fill: "@btnDown", @btnLook }
 	}
 	{
 		type: "button"
@@ -280,58 +270,22 @@ autoexecs: {
 		cursor: "hand"
 		hint: "Pause / resume the falling pieces"
 		caption: { text: "PAUSE", offset: { 0, 0 } }
-		standard:    { fill: "@btnFill",    frame: { color: "@btnStroke", stroke: 1 }, font: @btnFont }
-		down:        { fill: "@btnDown",    frame: { color: "@btnStroke", stroke: 1 }, font: @btnFont }
-		checked:     { fill: "@btnChecked", frame: { color: "@btnStroke", stroke: 1 }, font: @btnFont }
-		checkedDown: { fill: "@btnDown",    frame: { color: "@btnStroke", stroke: 1 }, font: @btnFont }
+		standard:    { fill: "@btnFill",    @btnLook }
+		down:        { fill: "@btnDown",    @btnLook }
+		checked:     { fill: "@btnChecked", @btnLook }
+		checkedDown: { fill: "@btnDown",    @btnLook }
 	}
 
 	// ---- cell legend (mirrors the board: muted = inert, colored = trigger,
 	//      colored + white inset = accent) ----
-	{
-		type: "rectangle"
-		bounds: { 34, 412, 12, 12 }
-		rounded: { 2, 2 }
-		fill: "@inert"
-	}
-	{
-		type: "caption"
-		bounds: { 50, 410, 50, 16 }
-		font: @labelFont
-		align: "middle left"
-		text: "INERT"
-	}
-	{
-		type: "rectangle"
-		bounds: { 110, 412, 12, 12 }
-		rounded: { 2, 2 }
-		fill: "@genTrig"
-	}
-	{
-		type: "caption"
-		bounds: { 126, 410, 60, 16 }
-		font: @labelFont
-		align: "middle left"
-		text: "TRIGGER"
-	}
-	{
-		type: "rectangle"
-		bounds: { 190, 412, 12, 12 }
-		rounded: { 2, 2 }
-		fill: "@genTrig"
-	}
+	@legend(34, @inert, 50, INERT)
+	@legend(110, @genTrig, 60, TRIGGER)
+	@legend(190, @genTrig, 60, ACCENT)
 	{
 		type: "rectangle"
 		bounds: { 192, 414, 8, 8 }
 		rounded: { 1, 1 }
 		frame: { color: "@accentPen", stroke: 1 }
-	}
-	{
-		type: "caption"
-		bounds: { 206, 410, 60, 16 }
-		font: @labelFont
-		align: "middle left"
-		text: "ACCENT"
 	}
 
 	// ---- playback hint: hidden once transport runs; blinks while the game is
