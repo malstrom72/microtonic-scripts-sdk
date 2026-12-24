@@ -1,5 +1,5 @@
 /**
- * The pattern grid of PatternTransformer: 8 channels by 16 steps in a 376x176 view, channel 8 at the top.
+ * The pattern grid of StepTools: 8 channels by 16 steps in a 376x176 view, channel 8 at the top.
  * Colours come from the view's `defines`, live data from its `bindings`.
  * @param {color}  bg       panel colour
  * @param {color}  band     band behind the selected channel

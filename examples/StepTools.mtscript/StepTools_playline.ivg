@@ -1,5 +1,5 @@
 /**
- * The play line of the grids of PatternTransformer: a thin line under the pattern that plays, with a marker under
+ * The play line of the grids of StepTools: a thin line under the pattern that plays, with a marker under
  * the step that plays. It is drawn in a 376x176 view on top of the grid.
  * @param {color} track  the line
  * @param {color} marker the marker

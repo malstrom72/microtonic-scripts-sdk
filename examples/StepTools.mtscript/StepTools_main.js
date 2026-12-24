@@ -1,5 +1,5 @@
-if (!this.patternTransformer) {
-	patternTransformer = {
+if (!this.stepTools) {
+	stepTools = {
 		windowPosition: "",
 		windowZOrder: "",
 		uiOpen: false,
@@ -30,17 +30,17 @@ if (!this.patternTransformer) {
 	};
 }
 
-Object.assign(patternTransformer, {
+Object.assign(stepTools, {
 	IDLE_STATUS: "Choose what to change, then press a transform",
 
 	startup: function() {
-		patternTransformer.uiOpen = true;
-		patternTransformer.statusText = patternTransformer.IDLE_STATUS;
-		patternTransformer.refresh();
+		stepTools.uiOpen = true;
+		stepTools.statusText = stepTools.IDLE_STATUS;
+		stepTools.refresh();
 	},
 
 	shutdown: function() {
-		patternTransformer.uiOpen = false;
+		stepTools.uiOpen = false;
 	},
 
 	// Runs on every tick and moves the play line. On every other tick it also redraws the window when the pattern, the
@@ -49,45 +49,45 @@ Object.assign(patternTransformer, {
 	sync: function() {
 		var presetId;
 
-		if (!patternTransformer.uiOpen) {
+		if (!stepTools.uiOpen) {
 			return;
 		}
 
-		patternTransformer.slowTick = !patternTransformer.slowTick;
+		stepTools.slowTick = !stepTools.slowTick;
 
-		if (patternTransformer.slowTick) {
+		if (stepTools.slowTick) {
 			presetId = getElementId("preset");
 
-			if (presetId !== patternTransformer.lastPresetId) {
+			if (presetId !== stepTools.lastPresetId) {
 				// The document changed and it was not one of the transforms (they record the id they leave behind), for
 				// example an undo. The status line no longer describes the pattern.
-				patternTransformer.statusText = patternTransformer.IDLE_STATUS;
+				stepTools.statusText = stepTools.IDLE_STATUS;
 			}
 
-			if (presetId !== patternTransformer.lastPresetId
-					|| getElementId("pattern") !== patternTransformer.lastPatternId
-					|| selected("channel") !== patternTransformer.selRow
-					|| selected("pattern") !== patternTransformer.lastSelPattern) {
+			if (presetId !== stepTools.lastPresetId
+					|| getElementId("pattern") !== stepTools.lastPatternId
+					|| selected("channel") !== stepTools.selRow
+					|| selected("pattern") !== stepTools.lastSelPattern) {
 				// This moves the play line too.
-				patternTransformer.refresh();
+				stepTools.refresh();
 				return;
 			}
 		}
 
-		patternTransformer.refreshPlayLine();
+		stepTools.refreshPlayLine();
 	},
 
 	// A press on a row of the grid selects that channel in Microtonic.
 	selectChannel: function(channel) {
 		select("channel", +channel);
-		patternTransformer.refresh();
+		stepTools.refresh();
 	},
 
 	// A press on the chain grid selects the channel of the row under the mouse, in whichever line of blocks it is.
 	// `chainMouseY` is how far down the grid the mouse is.
 	selectChainChannel: function() {
-		var layout = patternTransformer.gridLayout;
-		var y = +patternTransformer.chainMouseY;
+		var layout = stepTools.gridLayout;
+		var y = +stepTools.chainMouseY;
 		var line;
 		var row;
 
@@ -96,10 +96,10 @@ Object.assign(patternTransformer, {
 		}
 
 		for (line = 0; line < layout.lines; ++line) {
-			row = Math.floor((y - patternTransformer.rowsTop(layout, line)) / layout.rowH);
+			row = Math.floor((y - stepTools.rowsTop(layout, line)) / layout.rowH);
 
 			if (row >= 0 && row < CHANNEL_COUNT) {
-				patternTransformer.selectChannel(CHANNEL_COUNT - 1 - row);
+				stepTools.selectChannel(CHANNEL_COUNT - 1 - row);
 				return;
 			}
 		}
@@ -110,7 +110,7 @@ Object.assign(patternTransformer, {
 	},
 
 	rangeLetters: function(first, last) {
-		return patternTransformer.patternLetter(first) + "-" + patternTransformer.patternLetter(last);
+		return stepTools.patternLetter(first) + "-" + stepTools.patternLetter(last);
 	},
 
 	// The text of an IVG list. A vector view takes its lists as text, not as JavaScript arrays.
@@ -140,7 +140,7 @@ Object.assign(patternTransformer, {
 		var pattern = getElement("pattern");
 		var preset = getElement("preset");
 		var current = selected("pattern");
-		var range = patternTransformer.chainRange(preset, current);
+		var range = stepTools.chainRange(preset, current);
 		var showChain;
 		var parts = [ ];
 		var mutes = [ ];
@@ -152,32 +152,32 @@ Object.assign(patternTransformer, {
 			mutes.push(preset.mutes[ch] ? 1 : 0);
 
 			for (step = 0; step < PATTERN_STEP_COUNT; ++step) {
-				state = patternTransformer.stepState(pattern.channels[ch], step);
+				state = stepTools.stepState(pattern.channels[ch], step);
 
 				if (state) {
-					parts.push(patternTransformer.ivgList([ step, ch, state ]));
+					parts.push(stepTools.ivgList([ step, ch, state ]));
 				}
 			}
 		}
 
-		patternTransformer.cells = patternTransformer.ivgList(parts);
-		patternTransformer.mutes = patternTransformer.ivgList(mutes);
-		patternTransformer.selRow = selected("channel");
-		patternTransformer.steps = pattern.steps;
+		stepTools.cells = stepTools.ivgList(parts);
+		stepTools.mutes = stepTools.ivgList(mutes);
+		stepTools.selRow = selected("channel");
+		stepTools.steps = pattern.steps;
 
-		patternTransformer.hasChain = (range[0] !== range[1]);
+		stepTools.hasChain = (range[0] !== range[1]);
 
 		// The grid shows what the transforms change: the selected pattern, or its whole chain.
-		showChain = patternTransformer.usesChain();
-		patternTransformer.patternShown = showChain ? "false" : "true";
-		patternTransformer.chainShown = showChain ? "true" : "false";
+		showChain = stepTools.usesChain();
+		stepTools.patternShown = showChain ? "false" : "true";
+		stepTools.chainShown = showChain ? "true" : "false";
 
 		if (showChain) {
-			patternTransformer.refreshChain(preset, range, current);
+			stepTools.refreshChain(preset, range, current);
 		} else {
-			// The single grid as PatternTransformer_board.ivg draws it, for the play line: the steps start 32 pixels
+			// The single grid as StepTools_board.ivg draws it, for the play line: the steps start 32 pixels
 			// in, are 20 apart with 4 more after every fourth and 16 wide. The line is 4 pixels under the lowest row.
-			patternTransformer.gridLayout = {
+			stepTools.gridLayout = {
 				first: current,
 				spans: [ { x: 32, y: 170, steps: pattern.steps } ],
 				pitch: 20,
@@ -187,16 +187,16 @@ Object.assign(patternTransformer, {
 			};
 		}
 
-		patternTransformer.patternLabel = "Pattern " + patternTransformer.patternLetter(current);
-		patternTransformer.chainLabel = patternTransformer.hasChain
-			? ("Chain " + patternTransformer.rangeLetters(range[0], range[1]))
+		stepTools.patternLabel = "Pattern " + stepTools.patternLetter(current);
+		stepTools.chainLabel = stepTools.hasChain
+			? ("Chain " + stepTools.rangeLetters(range[0], range[1]))
 			: "No chain";
 
-		patternTransformer.lastPatternId = getElementId("pattern");
-		patternTransformer.lastPresetId = getElementId("preset");
-		patternTransformer.lastSelPattern = current;
+		stepTools.lastPatternId = getElementId("pattern");
+		stepTools.lastPresetId = getElementId("preset");
+		stepTools.lastSelPattern = current;
 
-		patternTransformer.refreshPlayLine();
+		stepTools.refreshPlayLine();
 	},
 
 	// Where everything goes in the chain grid, for a chain of `count` patterns. The grid is 376 by 176. Up to four
@@ -242,9 +242,9 @@ Object.assign(patternTransformer, {
 
 	// Rebuilds what the chain grid shows: the patterns from range[0] to range[1], each with its played steps.
 	refreshChain: function(preset, range, current) {
-		var list = patternTransformer.ivgList;
-		var layout = patternTransformer.layoutChain(range[1] - range[0] + 1);
-		var selRow = patternTransformer.selRow;
+		var list = stepTools.ivgList;
+		var layout = stepTools.layoutChain(range[1] - range[0] + 1);
+		var selRow = stepTools.selRow;
 		// Low rows have no space between them, so the band of the selected channel starts one pixel higher there.
 		var grow = layout.rowPad ? 0 : 1;
 		var blocks = [ ];
@@ -260,11 +260,11 @@ Object.assign(patternTransformer, {
 			var index = i - range[0];
 			var pattern = preset.patterns[i];
 			var steps = pattern.steps;
-			var width = patternTransformer.stepX(layout, steps - 1) + layout.cellW;
+			var width = stepTools.stepX(layout, steps - 1) + layout.cellW;
 			var x = layout.left + (index % layout.perLine) * (layout.blockW + layout.gap);
-			var y = patternTransformer.rowsTop(layout, Math.floor(index / layout.perLine));
+			var y = stepTools.rowsTop(layout, Math.floor(index / layout.perLine));
 
-			blocks.push(list([ x, y + layout.rowPad, steps, patternTransformer.patternLetter(i), (i === current) ? 1 : 0 ]));
+			blocks.push(list([ x, y + layout.rowPad, steps, stepTools.patternLetter(i), (i === current) ? 1 : 0 ]));
 
 			// For the play line, which goes under the lowest row.
 			spans.push({
@@ -279,10 +279,10 @@ Object.assign(patternTransformer, {
 
 			for (ch = 0; ch < CHANNEL_COUNT; ++ch) {
 				for (step = 0; step < steps; ++step) {
-					state = patternTransformer.stepState(pattern.channels[ch], step);
+					state = stepTools.stepState(pattern.channels[ch], step);
 
 					if (state) {
-						cells.push(list([ x + patternTransformer.stepX(layout, step),
+						cells.push(list([ x + stepTools.stepX(layout, step),
 								y + (CHANNEL_COUNT - 1 - ch) * layout.rowH + layout.rowPad, ch, state ]));
 					}
 				}
@@ -290,19 +290,19 @@ Object.assign(patternTransformer, {
 		}
 
 		if (layout.numbers) {
-			bands.push(list([ 4, patternTransformer.rowsTop(layout, 0) + (CHANNEL_COUNT - 1 - selRow) * layout.rowH, 368,
+			bands.push(list([ 4, stepTools.rowsTop(layout, 0) + (CHANNEL_COUNT - 1 - selRow) * layout.rowH, 368,
 					layout.rowH ]));
 		}
 
 		layout.first = range[0];
 		layout.spans = spans;
 
-		patternTransformer.gridLayout = layout;
-		patternTransformer.chainMetrics = list([ layout.pitch, layout.group, layout.cellW, layout.cellH, layout.rowH,
-				layout.head, layout.numbers ? (patternTransformer.rowsTop(layout, 0) + layout.rowPad) : -1 ]);
-		patternTransformer.chainBlocks = list(blocks);
-		patternTransformer.chainCells = list(cells);
-		patternTransformer.chainBands = list(bands);
+		stepTools.gridLayout = layout;
+		stepTools.chainMetrics = list([ layout.pitch, layout.group, layout.cellW, layout.cellH, layout.rowH,
+				layout.head, layout.numbers ? (stepTools.rowsTop(layout, 0) + layout.rowPad) : -1 ]);
+		stepTools.chainBlocks = list(blocks);
+		stepTools.chainCells = list(cells);
+		stepTools.chainBands = list(bands);
 	},
 
 	// Places the play line under the pattern that plays, with its marker under the step that plays:
@@ -310,21 +310,21 @@ Object.assign(patternTransformer, {
 	// pattern and the marker as wide as a step. All 0 when the pattern that plays is not in the shown grid.
 	// `gridLayout.spans` says where the patterns of the shown grid are, from pattern `gridLayout.first` on.
 	refreshPlayLine: function() {
-		var layout = patternTransformer.gridLayout;
+		var layout = stepTools.gridLayout;
 		var visuals = getElement("visuals");
 		var span = (layout && visuals.isPlaying) ? layout.spans[visuals.currentPattern - layout.first] : undefined;
 		var last;
 
 		if (!span) {
-			patternTransformer.playLine = "[0,0,0,0,0,0]";
+			stepTools.playLine = "[0,0,0,0,0,0]";
 			return;
 		}
 
 		last = span.steps - 1;
 
-		patternTransformer.playLine = patternTransformer.ivgList([ span.x, span.y,
-				patternTransformer.stepX(layout, last) + layout.cellW,
-				span.x + patternTransformer.stepX(layout, Math.min(visuals.currentStep, last)), layout.cellW, layout.thick ]);
+		stepTools.playLine = stepTools.ivgList([ span.x, span.y,
+				stepTools.stepX(layout, last) + layout.cellW,
+				span.x + stepTools.stepX(layout, Math.min(visuals.currentStep, last)), layout.cellW, layout.thick ]);
 	},
 
 	// The chain that pattern `index` belongs to: the longest run of patterns around it that are chained together.
@@ -348,7 +348,7 @@ Object.assign(patternTransformer, {
 	// Whether the transforms work on the whole chain. `applyChain` is what the user chose, and it is kept while a pattern
 	// without a chain is selected, so that the choice is back when a chained pattern is selected again.
 	usesChain: function() {
-		return patternTransformer.applyChain && patternTransformer.hasChain;
+		return stepTools.applyChain && stepTools.hasChain;
 	},
 
 	// The patterns a transform changes: the selected one, or its whole chain, in playing order.
@@ -358,11 +358,11 @@ Object.assign(patternTransformer, {
 		var range;
 		var i;
 
-		if (!patternTransformer.usesChain()) {
+		if (!stepTools.usesChain()) {
 			return [ current ];
 		}
 
-		range = patternTransformer.chainRange(preset, current);
+		range = stepTools.chainRange(preset, current);
 
 		for (i = range[0]; i <= range[1]; ++i) {
 			list.push(i);
@@ -373,30 +373,30 @@ Object.assign(patternTransformer, {
 
 	usePattern: {
 		execute: function() {
-			patternTransformer.applyChain = false;
-			patternTransformer.refresh();
+			stepTools.applyChain = false;
+			stepTools.refresh();
 		},
 		checked: function() {
-			return !patternTransformer.usesChain();
+			return !stepTools.usesChain();
 		}
 	},
 
 	useChain: {
 		execute: function() {
-			patternTransformer.applyChain = patternTransformer.hasChain;
-			patternTransformer.refresh();
+			stepTools.applyChain = stepTools.hasChain;
+			stepTools.refresh();
 		},
 		checked: function() {
-			return patternTransformer.usesChain();
+			return stepTools.usesChain();
 		},
 		enabled: function() {
-			return patternTransformer.hasChain;
+			return stepTools.hasChain;
 		}
 	},
 
 	// The channels a transform changes, from the Channels row.
 	scopeChannels: function() {
-		var choice = patternTransformer.channelsChoice;
+		var choice = stepTools.channelsChoice;
 		var list = [ ];
 		var mutes;
 		var ch;
@@ -418,7 +418,7 @@ Object.assign(patternTransformer, {
 
 	// The step layers a transform changes, from the Layers row.
 	scopeLayers: function() {
-		switch (patternTransformer.layerChoice) {
+		switch (stepTools.layerChoice) {
 		case "trig":
 			return [ "triggers" ];
 		case "acc":
@@ -433,7 +433,7 @@ Object.assign(patternTransformer, {
 	// The status line after a transform, for example "Rotated right: channel 1, all layers, chain a-b".
 	describe: function(done, channels, layers, patterns) {
 		var parts = [ ];
-		var choice = patternTransformer.channelsChoice;
+		var choice = stepTools.channelsChoice;
 
 		if (choice === "selected") {
 			parts.push("channel " + (channels[0] + 1));
@@ -446,8 +446,8 @@ Object.assign(patternTransformer, {
 		parts.push(layers.length === 1 ? layers[0] : "all layers");
 
 		parts.push(patterns.length > 1
-			? ("chain " + patternTransformer.rangeLetters(patterns[0], patterns[patterns.length - 1]))
-			: ("pattern " + patternTransformer.patternLetter(patterns[0])));
+			? ("chain " + stepTools.rangeLetters(patterns[0], patterns[patterns.length - 1]))
+			: ("pattern " + stepTools.patternLetter(patterns[0])));
 
 		return done + ": " + parts.join(", ");
 	},
@@ -456,12 +456,12 @@ Object.assign(patternTransformer, {
 	// When `change` returns false, nothing has changed and there is no undo step.
 	transform: function(undoLabel, done, change) {
 		var preset = getElement("preset");
-		var patterns = patternTransformer.targetPatterns(preset);
-		var channels = patternTransformer.scopeChannels();
-		var layers = patternTransformer.scopeLayers();
+		var patterns = stepTools.targetPatterns(preset);
+		var channels = stepTools.scopeChannels();
+		var layers = stepTools.scopeLayers();
 
 		if (change(preset.patterns.slice(patterns[0], patterns[patterns.length - 1] + 1), channels, layers) === false) {
-			patternTransformer.statusText = patternTransformer.describe("Nothing changed", channels, layers, patterns);
+			stepTools.statusText = stepTools.describe("Nothing changed", channels, layers, patterns);
 			return;
 		}
 
@@ -469,21 +469,21 @@ Object.assign(patternTransformer, {
 		preset.modified = true;
 		setElement("preset", preset);
 
-		patternTransformer.refresh();
-		patternTransformer.statusText = patternTransformer.describe(done, channels, layers, patterns);
+		stepTools.refresh();
+		stepTools.statusText = stepTools.describe(done, channels, layers, patterns);
 	},
 
 	// A transform that rearranges the steps of one lane (the on/off values of one layer of one channel). `mapLane`
 	// takes the steps that are played and returns as many. A chain is one long lane: the played steps of its patterns
 	// are joined, mapped once and split up again, so steps can move from one pattern to another.
 	transformLanes: function(undoLabel, done, mapLane) {
-		patternTransformer.transform(undoLabel, done, function(patterns, channels, layers) {
+		stepTools.transform(undoLabel, done, function(patterns, channels, layers) {
 			var ci;
 			var li;
 
 			for (ci = 0; ci < channels.length; ++ci) {
 				for (li = 0; li < layers.length; ++li) {
-					patternTransformer.mapPlayedSteps(patterns, channels[ci], layers[li], mapLane);
+					stepTools.mapPlayedSteps(patterns, channels[ci], layers[li], mapLane);
 				}
 			}
 		});
@@ -504,7 +504,7 @@ Object.assign(patternTransformer, {
 	// Runs `mapLane` on the played steps of `patterns`, joined. The steps past the length of each pattern are not
 	// played, and they are left as they are.
 	mapPlayedSteps: function(patterns, channelIndex, layer, mapLane) {
-		var joined = mapLane(patternTransformer.playedSteps(patterns, channelIndex, layer));
+		var joined = mapLane(stepTools.playedSteps(patterns, channelIndex, layer));
 		var offset = 0;
 		var i;
 
@@ -519,7 +519,7 @@ Object.assign(patternTransformer, {
 
 	reverse: {
 		execute: function() {
-			patternTransformer.transformLanes("Reverse", "Reversed", function(lane) {
+			stepTools.transformLanes("Reverse", "Reversed", function(lane) {
 				return lane.slice().reverse();
 			});
 		}
@@ -527,7 +527,7 @@ Object.assign(patternTransformer, {
 
 	rotl: {
 		execute: function() {
-			patternTransformer.transformLanes("Rotate Left", "Rotated left", function(lane) {
+			stepTools.transformLanes("Rotate Left", "Rotated left", function(lane) {
 				return lane.slice(1).concat([ lane[0] ]);
 			});
 		}
@@ -535,7 +535,7 @@ Object.assign(patternTransformer, {
 
 	rotr: {
 		execute: function() {
-			patternTransformer.transformLanes("Rotate Right", "Rotated right", function(lane) {
+			stepTools.transformLanes("Rotate Right", "Rotated right", function(lane) {
 				return [ lane[lane.length - 1] ].concat(lane.slice(0, lane.length - 1));
 			});
 		}
@@ -543,7 +543,7 @@ Object.assign(patternTransformer, {
 
 	invert: {
 		execute: function() {
-			patternTransformer.transformLanes("Invert", "Inverted", function(lane) {
+			stepTools.transformLanes("Invert", "Inverted", function(lane) {
 				var out = [ ];
 				var i;
 
@@ -558,7 +558,7 @@ Object.assign(patternTransformer, {
 
 	thin: {
 		execute: function() {
-			patternTransformer.transformLanes("Every 2nd", "Kept every 2nd step", function(lane) {
+			stepTools.transformLanes("Every 2nd", "Kept every 2nd step", function(lane) {
 				var out = [ ];
 				var i;
 
@@ -573,7 +573,7 @@ Object.assign(patternTransformer, {
 
 	doubleTime: {
 		execute: function() {
-			patternTransformer.transformLanes("Double Time", "Doubled the time", function(lane) {
+			stepTools.transformLanes("Double Time", "Doubled the time", function(lane) {
 				var out = [ ];
 				var i;
 
@@ -588,7 +588,7 @@ Object.assign(patternTransformer, {
 
 	half: {
 		execute: function() {
-			patternTransformer.transformLanes("Half Time", "Halved the time", function(lane) {
+			stepTools.transformLanes("Half Time", "Halved the time", function(lane) {
 				var out = [ ];
 				var i;
 
@@ -607,24 +607,24 @@ Object.assign(patternTransformer, {
 	// until something that can be heard has changed.
 	alter: {
 		execute: function() {
-			patternTransformer.transform("Alter", "Altered", function(patterns, channels, layers) {
+			stepTools.transform("Alter", "Altered", function(patterns, channels, layers) {
 				var amount = (channels.length === 1) ? 1 / 2 : 1 / 3;
 				var marksOnly = (layers.length === 1 && layers[0] !== "triggers");
-				var deals = marksOnly && !patternTransformer.canShuffle(patterns, channels, layers[0]);
+				var deals = marksOnly && !stepTools.canShuffle(patterns, channels, layers[0]);
 				var changed = false;
 				var tries;
 				var ci;
 
 				for (tries = 0; tries < 32 && !changed; ++tries) {
 					if (deals) {
-						changed = patternTransformer.dealMarks(patterns, channels, layers[0]);
+						changed = stepTools.dealMarks(patterns, channels, layers[0]);
 						continue;
 					}
 
 					for (ci = 0; ci < channels.length; ++ci) {
 						changed = (marksOnly
-							? patternTransformer.shuffleMarks(patterns, channels[ci], layers[0])
-							: patternTransformer.alterChannel(patterns, channels[ci], layers, amount)) || changed;
+							? stepTools.shuffleMarks(patterns, channels[ci], layers[0])
+							: stepTools.alterChannel(patterns, channels[ci], layers, amount)) || changed;
 					}
 				}
 
@@ -687,7 +687,7 @@ Object.assign(patternTransformer, {
 		var i;
 
 		for (ci = 0; ci < channels.length; ++ci) {
-			var marks = patternTransformer.getMarks(patternTransformer.triggeredSteps(patterns, [ channels[ci] ], layer));
+			var marks = stepTools.getMarks(stepTools.triggeredSteps(patterns, [ channels[ci] ], layer));
 
 			for (i = 1; i < marks.length; ++i) {
 				if (marks[i] !== marks[0]) {
@@ -702,23 +702,23 @@ Object.assign(patternTransformer, {
 	// Shuffles the accents or the fills of one channel over its triggers, so it keeps as many as it had. Returns whether
 	// any of them moved.
 	shuffleMarks: function(patterns, channelIndex, layer) {
-		var places = patternTransformer.triggeredSteps(patterns, [ channelIndex ], layer);
-		var marks = patternTransformer.getMarks(places);
+		var places = stepTools.triggeredSteps(patterns, [ channelIndex ], layer);
+		var marks = stepTools.getMarks(places);
 
-		patternTransformer.shuffle(marks);
+		stepTools.shuffle(marks);
 
-		return patternTransformer.setMarks(places, marks);
+		return stepTools.setMarks(places, marks);
 	},
 
 	// Gives a random one in four of the triggers of all the channels an accent, or one in eight a fill, but at least one,
 	// and takes away the others. A single trigger is switched instead. Returns whether anything changed.
 	dealMarks: function(patterns, channels, layer) {
-		var places = patternTransformer.triggeredSteps(patterns, channels, layer);
+		var places = stepTools.triggeredSteps(patterns, channels, layer);
 		var count = Math.max(1, Math.round(places.length / (layer === "fills" ? 8 : 4)));
 		var marks = [ ];
 		var i;
 
-		if (places.length === 1 && patternTransformer.getMarks(places)[0]) {
+		if (places.length === 1 && stepTools.getMarks(places)[0]) {
 			count = 0;
 		}
 
@@ -726,9 +726,9 @@ Object.assign(patternTransformer, {
 			marks.push(i < count);
 		}
 
-		patternTransformer.shuffle(marks);
+		stepTools.shuffle(marks);
 
-		return patternTransformer.setMarks(places, marks);
+		return stepTools.setMarks(places, marks);
 	},
 
 	// Puts the items of `list` in a random order.
@@ -746,10 +746,10 @@ Object.assign(patternTransformer, {
 
 	// Alters one channel. Returns false, and leaves the channel alone, when the result would sound the same.
 	alterChannel: function(patterns, channelIndex, layers, amount) {
-		var length = patternTransformer.playedSteps(patterns, channelIndex, "triggers").length;
-		var order = patternTransformer.alteredOrder(length, amount);
-		var before = patternTransformer.audibleSteps(patterns, channelIndex, layers, null);
-		var after = patternTransformer.audibleSteps(patterns, channelIndex, layers, order);
+		var length = stepTools.playedSteps(patterns, channelIndex, "triggers").length;
+		var order = stepTools.alteredOrder(length, amount);
+		var before = stepTools.audibleSteps(patterns, channelIndex, layers, null);
+		var after = stepTools.audibleSteps(patterns, channelIndex, layers, order);
 		var li;
 
 		if (before === after) {
@@ -757,8 +757,8 @@ Object.assign(patternTransformer, {
 		}
 
 		for (li = 0; li < layers.length; ++li) {
-			patternTransformer.mapPlayedSteps(patterns, channelIndex, layers[li], function(lane) {
-				return patternTransformer.reorder(lane, order);
+			stepTools.mapPlayedSteps(patterns, channelIndex, layers[li], function(lane) {
+				return stepTools.reorder(lane, order);
 			});
 		}
 
@@ -812,16 +812,16 @@ Object.assign(patternTransformer, {
 	// put in `order` first (null to leave them as they are). An accent or a fill counts only together with a trigger.
 	audibleSteps: function(patterns, channelIndex, layers, order) {
 		var lanes = {
-			triggers: patternTransformer.playedSteps(patterns, channelIndex, "triggers"),
-			accents: patternTransformer.playedSteps(patterns, channelIndex, "accents"),
-			fills: patternTransformer.playedSteps(patterns, channelIndex, "fills")
+			triggers: stepTools.playedSteps(patterns, channelIndex, "triggers"),
+			accents: stepTools.playedSteps(patterns, channelIndex, "accents"),
+			fills: stepTools.playedSteps(patterns, channelIndex, "fills")
 		};
 		var out = "";
 		var i;
 
 		if (order) {
 			for (i = 0; i < layers.length; ++i) {
-				lanes[layers[i]] = patternTransformer.reorder(lanes[layers[i]], order);
+				lanes[layers[i]] = stepTools.reorder(lanes[layers[i]], order);
 			}
 		}
 

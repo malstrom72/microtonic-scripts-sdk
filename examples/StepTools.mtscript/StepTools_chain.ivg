@@ -1,5 +1,5 @@
 /**
- * The chain grid of PatternTransformer: every pattern of a chain in one 376x176 view, as one block of 8 channels by
+ * The chain grid of StepTools: every pattern of a chain in one 376x176 view, as one block of 8 channels by
  * the played steps of the pattern, channel 8 at the top. The script works out where everything goes and this file
  * draws it. Colours come from the view's `defines`, the rest from its `bindings`.
  * @param {color}  bg       panel colour

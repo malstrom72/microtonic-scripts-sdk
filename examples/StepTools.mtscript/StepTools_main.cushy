@@ -2,8 +2,8 @@
 
 @define width=404
 @define height=456
-@define scriptRoot=PatternTransformer.mtscript
-@define script=patternTransformer
+@define scriptRoot=StepTools.mtscript
+@define script=stepTools
 
 @define backgroundColor=#F6F1E3
 @define panelColor=#FCF9F0
@@ -50,18 +50,18 @@
 // The three looks of one segment: not chosen, chosen and pressed.
 @begin segmentStyles(w, pos)
         standard: {
-            image: { ivgFile: "@scriptRoot/PatternTransformer_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@panelColor", "line": "@lineColor" } }
+            image: { ivgFile: "@scriptRoot/StepTools_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@panelColor", "line": "@lineColor" } }
             font: { ivgfont: "sans-serif", size: 10, color: "@mutedTextColor" }
         }
         checked: {
-            image: { ivgFile: "@scriptRoot/PatternTransformer_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@selectedColor", "line": "@lineColor" } }
+            image: { ivgFile: "@scriptRoot/StepTools_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@selectedColor", "line": "@lineColor" } }
             font: { ivgfont: "sans-serif", size: 10, color: "@textColor" }
         }
         down: {
-            image: { ivgFile: "@scriptRoot/PatternTransformer_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@bandColor", "line": "@lineColor" } }
+            image: { ivgFile: "@scriptRoot/StepTools_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@bandColor", "line": "@lineColor" } }
         }
         checkedDown: {
-            image: { ivgFile: "@scriptRoot/PatternTransformer_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@selectedColor", "line": "@lineColor" } }
+            image: { ivgFile: "@scriptRoot/StepTools_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@selectedColor", "line": "@lineColor" } }
         }
         disabled: {
             font: { ivgfont: "sans-serif", size: 10, color: "@disabledTextColor" }
@@ -101,7 +101,7 @@
     {
         type: "vector"
         bounds: { @gridBounds }
-        file: "@scriptRoot/PatternTransformer_playline"
+        file: "@scriptRoot/StepTools_playline"
         defines: {
             "track": "@selectedCellColor"
             "marker": "@frameColor"
@@ -137,7 +137,7 @@
             fill: "@buttonColor"
             frame: { color: "@buttonLineColor", stroke: 1 }
             font: { ivgfont: "sans-serif", size: 10, color: "@textColor" }
-            icon: { ivgFile: "@scriptRoot/PatternTransformer_icons", defines: { "which": "@which", "col": "@textColor" }, offset: { 0, -7 } }
+            icon: { ivgFile: "@scriptRoot/StepTools_icons", defines: { "which": "@which", "col": "@textColor" }, offset: { 0, -7 } }
         }
         down: {
             fill: "@buttonDownColor"
@@ -165,7 +165,7 @@ autoexecs: {
     { action: "@script.sync", repeat: 1/30 }
 }
 
-@window(120, 70, @width, @height, "PatternTransformer", @backgroundColor, @frameColor, white, @script, @<
+@window(120, 70, @width, @height, "StepTools", @backgroundColor, @frameColor, white, @script, @<
     // The grid shows the selected pattern, or the whole chain while the transforms work on the chain.
     {
         type: "group"
@@ -174,7 +174,7 @@ autoexecs: {
             {
                 type: "vector"
                 bounds: { @gridBounds }
-                file: "@scriptRoot/PatternTransformer_board"
+                file: "@scriptRoot/StepTools_board"
                 defines: {
                     "bg": "@panelColor"
                     "band": "@bandColor"
@@ -211,7 +211,7 @@ autoexecs: {
             {
                 type: "vector"
                 bounds: { @gridBounds }
-                file: "@scriptRoot/PatternTransformer_chain"
+                file: "@scriptRoot/StepTools_chain"
                 defines: {
                     "bg": "@panelColor"
                     "band": "@bandColor"
