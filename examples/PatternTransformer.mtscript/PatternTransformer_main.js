@@ -22,7 +22,7 @@ if (!this.patternTransformer) {
 		chainRowH: 5,
 		chainHead: 12,
 		chainNumY: -1,
-		chainPlay: "[0,0,0,0,0]",
+		playhead: "[0,0,0,0,0,0]",
 		chainMouse: "",
 		selRow: 0,
 		steps: 16,
@@ -160,6 +160,8 @@ Object.assign(patternTransformer, {
 		patternTransformer.lastPatternId = getElementId("pattern");
 		patternTransformer.lastPresetId = getElementId("preset");
 		patternTransformer.lastSelPattern = current;
+
+		patternTransformer.refreshPlayhead();
 	},
 
 	// Where everything goes in the chain grid, for a chain of `count` patterns. The grid is 376 by 176. Up to four
@@ -188,7 +190,7 @@ Object.assign(patternTransformer, {
 			pitch: pitch,
 			blockW: blockW,
 			left: leftEdge + Math.floor((room - perLine * blockW - (perLine - 1) * gap) / 2),
-			// One line sits a little high, to leave room for the progress line under it.
+			// One line sits a little high, to leave room for the play line under it.
 			top: (lines === 1) ? 3 : Math.floor((176 - lines * lineH + 4) / 2),
 			head: head,
 			rowH: rowH,
@@ -247,7 +249,7 @@ Object.assign(patternTransformer, {
 			bands.push("[4," + (layout.top + layout.head + (CHANNEL_COUNT - 1 - selRow) * layout.rowH) + ",368," + layout.rowH + "]");
 		}
 
-		// For the progress line: the first pattern of the chain and where each of its patterns is drawn.
+		// For the play line: the first pattern of the chain and where each of its patterns is drawn.
 		layout.first = range[0];
 		layout.spans = spans;
 
@@ -263,36 +265,52 @@ Object.assign(patternTransformer, {
 		patternTransformer.chainBlocks = "[" + blocks.join(",") + "]";
 		patternTransformer.chainCells = "[" + cells.join(",") + "]";
 		patternTransformer.chainBands = "[" + bands.join(",") + "]";
-		patternTransformer.refreshPlayhead();
 	},
 
-	// The progress line under the pattern of the shown chain that plays: [x, y, width, played width, height]. It
-	// reaches to the end of the step that plays. All 0 when the chain is not shown or none of its patterns plays.
+	// The play line under the pattern that plays, with a marker under the step that plays: [x, y, width, x of the
+	// marker, width of the marker, height]. The line is as long as the played steps of the pattern and the marker as wide
+	// as a step. In the single grid it shows while the selected pattern plays, in the chain grid under the pattern of the
+	// chain that plays. All 0 when nothing shown plays.
 	// Runs on every tick, and the line is a view of its own, so that the grid is not drawn again for every step.
 	refreshPlayhead: function() {
 		var layout = patternTransformer.chainLayout;
-		var line = "[0,0,0,0,0]";
+		var visuals = getElement("visuals");
+		var line = "[0,0,0,0,0,0]";
 
-		if (layout && patternTransformer.chainShown === "true") {
-			var visuals = getElement("visuals");
-			var span = visuals.isPlaying ? layout.spans[visuals.currentPattern - layout.first] : undefined;
+		if (!visuals.isPlaying) {
+			// Nothing plays.
+		} else if (patternTransformer.chainShown !== "true") {
+			if (visuals.currentPattern === patternTransformer.lastSelPattern) {
+				// The single grid: steps of 20 with 4 more after every fourth, 16 wide, from 32 pixels in.
+				line = patternTransformer.playLine(32, 170, patternTransformer.steps, visuals.currentStep, 20, 4, 16, 3);
+			}
+		} else if (layout) {
+			var span = layout.spans[visuals.currentPattern - layout.first];
 
 			if (span) {
-				var step = Math.min(visuals.currentStep, span.steps - 1);
-				var last = span.steps - 1;
-
 				var thick = (layout.rowH >= 16) ? 3 : 2;
 
-				line = "[" + span.x + "," + (span.bottom + thick) + ","
-						+ (last * layout.pitch + Math.floor(last / 4) * layout.group + layout.cellW) + ","
-						+ (step * layout.pitch + Math.floor(step / 4) * layout.group + layout.cellW) + ","
-						+ thick + "]";
+				line = patternTransformer.playLine(span.x, span.bottom + thick, span.steps, visuals.currentStep, layout.pitch,
+						layout.group, layout.cellW, thick);
 			}
 		}
 
-		if (line !== patternTransformer.chainPlay) {
-			patternTransformer.chainPlay = line;
+		if (line !== patternTransformer.playhead) {
+			patternTransformer.playhead = line;
 		}
+	},
+
+	// The play line of a pattern of `steps` played steps that is at `step`, for steps that are `pitch` apart with
+	// `group` more after every fourth and `cellW` wide.
+	playLine: function(x, y, steps, step, pitch, group, cellW, thick) {
+		var last = steps - 1;
+
+		step = Math.min(step, last);
+
+		return "[" + x + "," + y + ","
+				+ (last * pitch + Math.floor(last / 4) * group + cellW) + ","
+				+ (x + step * pitch + Math.floor(step / 4) * group) + "," + cellW + ","
+				+ thick + "]";
 	},
 
 	// The chain that pattern `index` belongs to: the longest run of patterns around it that are chained together.

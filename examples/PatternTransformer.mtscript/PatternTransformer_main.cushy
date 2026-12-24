@@ -93,6 +93,23 @@
     }
 @end
 
+// The play line under the pattern that plays, with a marker under the step that plays. It lies on top of the grid as
+// a view of its own, so that the grid is not drawn again for every step.
+@begin playLine
+    {
+        type: "vector"
+        bounds: { @margin, 12, 376, 176 }
+        file: "@scriptRoot/PatternTransformer_playhead"
+        defines: {
+            "track": "@selectedCellColor"
+            "marker": "@frameColor"
+        }
+        bindings: {
+            "line": @script.playhead
+        }
+    }
+@end
+
 // One row of the grid, which selects its channel when it is pressed. The rows are 20 high from 8 pixels into the grid,
 // with channel 8 at the top.
 @begin channelRow(channel, number)
@@ -174,6 +191,7 @@ autoexecs: {
                     "steps": @script.steps
                 }
             }
+            @playLine
             @channelRow(0, 1)
             @channelRow(1, 2)
             @channelRow(2, 3)
@@ -220,18 +238,7 @@ autoexecs: {
                     "cells": @script.chainCells
                 }
             }
-            {
-                type: "vector"
-                bounds: { @margin, 12, 376, 176 }
-                file: "@scriptRoot/PatternTransformer_playhead"
-                defines: {
-                    "track": "@selectedCellColor"
-                    "played": "@frameColor"
-                }
-                bindings: {
-                    "line": @script.chainPlay
-                }
-            }
+            @playLine
             // The rows are in other places for every length of chain, so the script finds the row under the mouse.
             {
                 type: "click"
