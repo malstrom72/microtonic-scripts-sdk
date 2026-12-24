@@ -17,6 +17,11 @@
 @define offStepColor=#E3DED0
 @define onStepColor=#6E8463
 @define accentStepColor=#2F3B2B
+// The steps with a trigger in a muted channel: the four colours above at 35 percent strength over what lies under them.
+@define mutedOutOnStepColor=#E6E7DD
+@define mutedOutAccentStepColor=#DDE0D3
+@define mutedOnStepColor=#BABFAA
+@define mutedAccentStepColor=#A4A596
 @define markColor=#3A8079
 @define idleMarkColor=#A8B89A
 @define warningColor=#A85C48
@@ -75,19 +80,31 @@
     }
 @end
 
-@begin row(index, label, y)
+// The number of a channel, in the colour of one state (playing or muted).
+@begin rowLabel(index, label, y, visible, color)
     {
-        type: "caption"
+        type: "group"
         bounds: { 0, @y + 5, 12, 13 }
-        font: { ivgfont: "sans-serif", size: 10, color: "@mutedTextColor" }
-        align: "middle right"
-        text: "@label"
+        visibility: @script.loopRows.@index.@visible
+        views: {
+            {
+                type: "caption"
+                font: { ivgfont: "sans-serif", size: 10, color: "@color" }
+                align: "middle right"
+                text: "@label"
+            }
+        }
     }
+@end
+
+@begin row(index, label, y)
+    @rowLabel(@index, @label, @y, unmutedOn, @mutedTextColor)
+    @rowLabel(@index, @label, @y, mutedOn, @dimTextColor)
     {
         type: "cluster"
         bounds: { 20, @y + 4, 268, 16 }
         array: @script.loopRows.@index.cells
-        range: { 0, 6 }
+        range: { 0, 10 }
         hint: "Channel @label [var]@script.loopRows.@index[/var]"
         readonly: true
         images: {
@@ -98,6 +115,10 @@
             { ivgFile: "@scriptRoot/PolyChain_step", defines: { "fill": "@offStepColor", "frame": "@offStepColor" } }
             { ivgFile: "@scriptRoot/PolyChain_step", defines: { "fill": "@onStepColor", "frame": "@onStepColor" } }
             { ivgFile: "@scriptRoot/PolyChain_step", defines: { "fill": "@accentStepColor", "frame": "@accentStepColor" } }
+            { ivgFile: "@scriptRoot/PolyChain_step", defines: { "fill": "@mutedOutOnStepColor", "frame": "@outFrameColor" } }
+            { ivgFile: "@scriptRoot/PolyChain_step", defines: { "fill": "@mutedOutAccentStepColor", "frame": "@outFrameColor" } }
+            { ivgFile: "@scriptRoot/PolyChain_step", defines: { "fill": "@mutedOnStepColor", "frame": "@mutedOnStepColor" } }
+            { ivgFile: "@scriptRoot/PolyChain_step", defines: { "fill": "@mutedAccentStepColor", "frame": "@mutedAccentStepColor" } }
         }
         rects: {
             { 0, { $,$,$,$ }, { 0,0,16,16 } }
