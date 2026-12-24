@@ -172,6 +172,20 @@
     }
 @end
 
+// How the two buttons at the top look, up and held down.
+@begin buttonStates
+                standard: {
+                    fill: "@panelColor"
+                    frame: { color: "@frameColor", stroke: 1 }
+                    font: { ivgfont: "sans-serif", size: 11, color: "@textColor" }
+                }
+                down: {
+                    fill: "@accentColor"
+                    frame: { color: "@frameColor", stroke: 1 }
+                    font: { ivgfont: "sans-serif", size: 11, color: "@textColor" }
+                }
+@end
+
 transitions: {
     open: {
         time: 0.1
@@ -188,7 +202,6 @@ transitions: {
 autoexecs: {
     { action: "set", params: { @script.windowZOrder, 0 }, onReload: false }
     { action: "@script.startup", onReload: false }
-    { action: "@script.shutdown", onClose: true, onReload: false }
     { action: "@script.updatePlayheads", repeat: 1/30 }
 }
 
@@ -208,16 +221,7 @@ autoexecs: {
                 caption: { text: "[var]@script.captureCaption[/var]", offset: { 0, 0 } }
                 hint: "Copy the selected pattern into the source buffer"
                 rounded: { 3, 3 }
-                standard: {
-                    fill: "@panelColor"
-                    frame: { color: "@frameColor", stroke: 1 }
-                    font: { ivgfont: "sans-serif", size: 11, color: "@textColor" }
-                }
-                down: {
-                    fill: "@accentColor"
-                    frame: { color: "@frameColor", stroke: 1 }
-                    font: { ivgfont: "sans-serif", size: 11, color: "@textColor" }
-                }
+                @buttonStates
             }
             {
                 type: "button"
@@ -238,16 +242,7 @@ autoexecs: {
                     autoDisable: true
                     autoCheck: true
                 }
-                standard: {
-                    fill: "@panelColor"
-                    frame: { color: "@frameColor", stroke: 1 }
-                    font: { ivgfont: "sans-serif", size: 11, color: "@textColor" }
-                }
-                down: {
-                    fill: "@accentColor"
-                    frame: { color: "@frameColor", stroke: 1 }
-                    font: { ivgfont: "sans-serif", size: 11, color: "@textColor" }
-                }
+                @buttonStates
                 vector: { file: "@scriptRoot/PolyChain_chevron", defines: { "color": "@textColor" } }
             }
             @row(7, 8, 56)
