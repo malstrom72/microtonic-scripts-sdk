@@ -7,12 +7,12 @@
 // space for maneuvering.
 //
 // Each falling piece's four cells are a mix of states assigned at spawn:
-//   1 = inert   - drawn almost transparent; stacks but writes no trigger
-//   2 = trigger - writes a trigger on that channel/step
-//   3 = accent  - writes an accented trigger
+//   1 = inert:   a grey block that stacks but writes no trigger
+//   2 = trigger: writes a trigger on that channel/step
+//   3 = accent:  writes an accented trigger
 // When a piece locks, the bottom-16 grid is recomputed into the currently selected
 // pattern, so the sound comes from Microtonic's own sequencer (no triggerChannel
-// sound effects). The script never touches transport -- press play in Microtonic /
+// sound effects). The script never touches transport: press play in Microtonic or
 // your DAW yourself. A playhead row shows the playing step while it runs.
 //
 // A row full across all 8 channels clears (with a white strobe) and the rows above
@@ -38,8 +38,7 @@
 
 	// Tetromino spawn shapes + bounding-box size. Rotations are COMPUTED by rotating
 	// cells within the box, so cell index k stays tied to the same physical mino in
-	// every rotation -- which means a cell's state (inert/trigger/accent) rotates
-	// along with it.
+	// every rotation, and a cell's state (inert/trigger/accent) rotates along with it.
 	var BASE = [
 		{ n: 4, cells: [ [0,1],[1,1],[2,1],[3,1] ] },	// I
 		{ n: 2, cells: [ [0,0],[1,0],[0,1],[1,1] ] },	// O
@@ -87,7 +86,7 @@
 			clearing: false,		// a line-clear strobe is in progress
 			clearStart: 0,			// Date.now() when the strobe began
 			clearRowsStr: '[]',		// the full-row list being flashed
-			clearOver: false,		// the locking piece also topped out
+			clearOver: false,		// the `over` of the locked piece, for finishLock when the strobe ends
 
 			windowPosition: '',
 			windowZOrder: ''
@@ -105,7 +104,8 @@
 	function isRunning() { return beatdrop.cur && !beatdrop.gameOver && !beatdrop.paused; }
 
 	// Cells of a piece at a rotation, in stable per-mino order: cell k is base cell k
-	// rotated `rot` quarter-turns clockwise within the piece's box ((x,y) -> (n-1-y,x)).
+	// rotated `rot` quarter-turns within the piece's box ((x,y) -> (n-1-y,x)). On screen that
+	// is counterclockwise, since the board is drawn mirrored.
 	function cellsOf(type, rot) {
 		var base = BASE[type], n = base.n, src = base.cells, out = [];
 		for (var i = 0; i < src.length; ++i) {
@@ -252,8 +252,8 @@
 		beatdrop.lines += rows.length;
 	}
 
-	// The board has settled after a lock: write it to the pattern and go on with the next piece, or end the game
-	// when the locked piece `over`-shot the top.
+	// The board has settled after a lock: write it to the pattern and go on with the next piece. `over` ends the game
+	// instead: a cell of the locked piece lies above the top row, which no piece reaches, as they start in the top row.
 	function finishLock(over) {
 		writePattern();
 		if (over) {

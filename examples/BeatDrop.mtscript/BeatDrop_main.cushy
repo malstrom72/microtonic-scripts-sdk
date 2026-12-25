@@ -46,10 +46,8 @@
 @define c6=#8A5BE5
 @define c7=#E55BB0
 
-// generic, channel-agnostic trigger color, shared by the NEXT preview and the
-// legend so neither masquerades as a specific channel (c0..c7). It is a muted
-// steel tone (not one of the 8 vivid channel hues) and dark enough that the
-// white @accentPen inset reads. Accent = this same fill + the inset, like the board.
+// trigger color of the NEXT preview and the legend: none of the channel colors
+// (c0..c7), and dark enough for the white inset that marks an accent to show
 @define genTrig=#6E84BE
 
 @define labelFont={ ivgfont: "sans-serif", size: 10, color: "hsv(@uiHue,0.15,0.5)", gamma:1.8 }
