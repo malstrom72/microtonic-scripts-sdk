@@ -650,10 +650,9 @@ available through:
   `inputAction` on Enter, and `outputVariable` or `outputArray`. See
   `JSConsole.mtscript`.
 
-BeatSpace carries a Microtonic 3.4 workaround comment for modifier detection:
-no more than one key modifier is flagged there, so modifier combinations should
-be treated cautiously. If modifiers matter, give each modifier its own click
-mask and choose an explicit priority order.
+Microtonic never flags more than one key modifier, so treat modifier
+combinations cautiously (BeatSpace works around it). If modifiers matter, give
+each modifier its own click mask and choose an explicit priority order.
 
 ### Click Mask Dispatch
 
