@@ -68,8 +68,6 @@ For a section-level index with line ranges and sizes, see [`llms.txt`](../../llm
   utility UI and drag interactions.
 - [`examples/PolyChain.mtscript`](../../examples/PolyChain.mtscript): chained
   pattern generation and GUI-to-document sync after undo.
-- [`examples/BeatSpace.mtscript`](../../examples/BeatSpace.mtscript): generated
-  drum patches and patterns, pads, and recognizing generated output.
 - [`examples/BeatDrop.mtscript`](../../examples/BeatDrop.mtscript): timer-driven
   game-like interaction that writes pattern triggers.
 - [`examples/Pick New Patches.js`](../../examples/Pick%20New%20Patches.js):

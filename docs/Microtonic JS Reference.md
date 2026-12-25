@@ -559,8 +559,7 @@ data and does not by itself change the preset id.
 
 Generator scripts often need a stronger pattern. A generator may produce document state from inputs that cannot be read
 back from the document alone. For example, `examples/PolyChain.mtscript` generates chained patterns from a captured
-source pattern and per-channel loop windows, and `examples/BeatSpace.mtscript` generates drum patch and pattern data
-from latent points. The generated document data is not enough to recover those inputs later.
+source pattern and per-channel loop windows. The generated document data is not enough to recover those inputs later.
 
 A common reconciliation pattern is:
 
@@ -576,9 +575,8 @@ A common reconciliation pattern is:
    GUI state still describes the document.
 
 Keep the memoized history bounded when a script can generate many distinct states during a session. `PolyChain` uses this
-full pattern, including a bounded hash history and explicit synced / out-of-sync UI state. `BeatSpace` uses hash-based
-recognition for generated channel data and also embeds a human-readable `BeatSpace x;y` tag in each generated drum
-channel name as a legible anchor.
+full pattern, including a bounded hash history and explicit synced / out-of-sync UI state. A generator can also write a
+readable tag into a name it controls, such as a drum channel name, as a legible anchor.
 
 For a continuous gesture such as a drag, call `saveUndo` once at the gesture's first document-changing update, not on
 every mouse move. If `collapse` is `true` and `label` is identical to the last element in the undo history, Microtonic
