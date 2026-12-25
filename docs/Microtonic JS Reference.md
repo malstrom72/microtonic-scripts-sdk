@@ -1144,9 +1144,9 @@ Besides getting called from user actions, a `.cushy` file can configure actions 
 - Regularly with a specific time interval.
 - Whenever the value of a "GUI Variable" change.
 
-Cushy has a number of built-in actions. They are documented elsewhere, but this is the list: `'nop'`, `'set'`,
-`'switch'`, `'batch'`, `'execute'`, `'alert'`, `'hint'`, `'popup'`, `'edit'`, `'launch'`, `'reload'`, `'assert'`,
-and `'assign'`
+Cushy has a number of built-in actions: `'nop'`, `'set'`, `'switch'`, `'batch'`, `'execute'`, `'alert'`, `'hint'`,
+`'popup'`, `'edit'`, `'launch'`, `'reload'`, `'assert'`, and `'assign'`. Their parameters are in the action blocks of
+[`CushyLint/cushy.schema`](../CushyLint/cushy.schema), such as `<popup>` and `<edit>`.
 
 Microtonic also defines these actions for internal use: `'scriptPopup'`, `'programPopup'`, `'morphContextMenu'`,
 `'toggleAbout'`, `'undo'`, `'redo'`, `'register'`, and `'focusToMain'`. Avoid using these names.
