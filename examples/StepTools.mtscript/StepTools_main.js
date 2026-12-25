@@ -307,7 +307,7 @@ Object.assign(stepTools, {
 
 	// Places the play line under the pattern that plays, with its marker under the step that plays:
 	// [x, y, width, x of the marker, width of the marker, height]. The line is as long as the played steps of the
-	// pattern and the marker as wide as a step. All 0 when the pattern that plays is not in the shown grid.
+	// pattern and the marker as wide as a step. All 0 when nothing plays or the shown grid lacks the pattern that plays.
 	// `gridLayout.spans` says where the patterns of the shown grid are, from pattern `gridLayout.first` on.
 	refreshPlayLine: function() {
 		var layout = stepTools.gridLayout;

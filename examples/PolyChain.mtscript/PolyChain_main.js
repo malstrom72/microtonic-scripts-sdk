@@ -94,11 +94,8 @@ Object.assign(polyChain, {
 		// the memo key in stateHistory to recognise whether Microtonic currently
 		// holds a chain this script generated.
 		//
-		// Mixing must stay inside 32-bit integer range. A classic FNV
-		// `hash = (hash + v) * 16777619` overflows 2^53 within a couple of
-		// iterations, and over ~1000 step values the rounding noise swamps the
-		// content (early steps stop affecting the result). The `* 31` form below
-		// keeps every intermediate an exact int32 via `<< 5` + `| 0`.
+		// The mix is `hash * 31 + value`, with `<< 5` and `| 0` so that every
+		// intermediate is an exact integer. Rounding would lose the early steps.
 		var hash = 0;
 		var patternOffset;
 		var ch;
@@ -154,9 +151,9 @@ Object.assign(polyChain, {
 	rememberState: function(hash) {
 		// Memoise the inputs (source buffer + loop windows) that produced this
 		// chain, keyed by the chain's content hash, so undo/redo onto it can be
-		// recognised and the UI restored. The source is held by reference (it
-		// only changes on Capture and is never mutated after), so all the
-		// loop/length states between two captures share one object.
+		// recognised and the UI restored. The source is held by reference: Capture,
+		// undo and redo replace it but nothing mutates it, so all the loop/length
+		// states between two captures share one object.
 		if (!this.stateHistory[hash]) {
 			this.historyKeys.push(hash);
 

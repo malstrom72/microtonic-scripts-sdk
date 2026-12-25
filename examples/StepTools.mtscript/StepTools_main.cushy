@@ -23,7 +23,7 @@
 @define buttonLineColor=#C9B273
 @define buttonDownColor=#DCC27A
 
-// Layout, in the window's content area (388 wide). Everything is placed on a 4-pixel grid.
+// Layout, in the window's content area (400 wide). Everything is placed on a 4-pixel grid.
 //
 // The content has a 12-pixel margin, which leaves 376 for the grid and the buttons. The scope rows have their label in
 // an 88-pixel column and a 288-pixel segmented control to the right of it. The four transform buttons are 88 wide
@@ -47,7 +47,7 @@
     }
 @end
 
-// The three looks of one segment: not chosen, chosen and pressed.
+// The looks of one segment: not chosen, chosen, each of those while pressed, and disabled.
 @begin segmentStyles(w, pos)
         standard: {
             image: { ivgFile: "@scriptRoot/StepTools_segment", defines: { "w": "@w", "pos": "@pos", "fill": "@panelColor", "line": "@lineColor" } }
