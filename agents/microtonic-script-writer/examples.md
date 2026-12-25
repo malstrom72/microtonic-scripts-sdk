@@ -15,9 +15,6 @@ Use examples as implementation references, not as generic templates.
   for generators that write chained patterns, and for keeping a GUI in sync with
   the document after undo and outside edits (hash history, synced / out-of-sync
   state).
-- Start from [`examples/BeatSpace.mtscript`](../../examples/BeatSpace.mtscript)
-  for generated drum patches and patterns, press-drag-release pads, and
-  recognizing generated output after undo.
 - Start from [`examples/BeatDrop.mtscript`](../../examples/BeatDrop.mtscript)
   for timer-driven, game-like interaction that writes pattern triggers.
 - Start from [`examples/Pick New Patches.js`](../../examples/Pick%20New%20Patches.js)
@@ -31,7 +28,7 @@ Use examples as implementation references, not as generic templates.
   scale, contrast, saturation, window treatment, control density, and overall
   visual alignment with the bundled scripts. Do not copy hues rigidly; the
   official examples use different accent colors for different tools. There are
-  window screenshots for BeatSpace, FMTool, MacroTweak and MixConsole; BeatDrop,
+  window screenshots for FMTool, MacroTweak and MixConsole; BeatDrop,
   EuclideanBeat and PolyChain have none yet.
 
 When adapting an example:

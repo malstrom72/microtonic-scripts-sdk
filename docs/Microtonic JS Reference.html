@@ -759,9 +759,8 @@ the preset id.</p>
 produce document state from inputs that cannot be read back from the
 document alone. For example, <code>examples/PolyChain.mtscript</code>
 generates chained patterns from a captured source pattern and
-per-channel loop windows, and <code>examples/BeatSpace.mtscript</code>
-generates drum patch and pattern data from latent points. The generated
-document data is not enough to recover those inputs later.</p>
+per-channel loop windows. The generated document data is not enough to
+recover those inputs later.</p>
 <p>A common reconciliation pattern is:</p>
 <ol type="1">
 <li>Call <code>saveUndo(label)</code> immediately before changing the
@@ -785,10 +784,8 @@ would otherwise imply the GUI state still describes the document.</li>
 <p>Keep the memoized history bounded when a script can generate many
 distinct states during a session. <code>PolyChain</code> uses this full
 pattern, including a bounded hash history and explicit synced /
-out-of-sync UI state. <code>BeatSpace</code> uses hash-based recognition
-for generated channel data and also embeds a human-readable
-<code>BeatSpace x;y</code> tag in each generated drum channel name as a
-legible anchor.</p>
+out-of-sync UI state. A generator can also write a readable tag into a
+name it controls, such as a drum channel name, as a legible anchor.</p>
 <p>For a continuous gesture such as a drag, call <code>saveUndo</code>
 once at the gesture’s first document-changing update, not on every mouse
 move. If <code>collapse</code> is <code>true</code> and

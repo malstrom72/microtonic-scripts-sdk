@@ -472,10 +472,9 @@ mask cannot follow dynamic content.
 - To make a GUI recover its own controls after undo/redo, derive script state
   from the document when possible. When generation is many-to-one, memoize the
   inputs that produced an output and key them by a compact content signature of
-  the generated document region. BeatSpace uses this style with
-  `pointHistory` and `presetIdChanged`: when the preset id changes, it hashes
-  the current pattern content and restores known points if it recognizes the
-  output.
+  the generated document region. PolyChain uses this style: when the document
+  changes, it hashes the chained patterns and, if it recognizes them, restores
+  the source pattern and loop settings that produced them.
 - Keep numeric fingerprints inside 32-bit integer operations. JavaScript
   numbers are doubles; repeated multiplication by large constants can lose low
   bits before the next bitwise coercion. For compact content signatures, prefer
@@ -558,7 +557,7 @@ there." A `dragArea` moves its parent. Making the parent as large as the whole
 pad gives it no useful room to move, and putting a larger `dragArea` inside a
 smaller handle group is clipped by the handle group's bounds.
 
-For fixed pads, use the BeatSpace pattern instead: layer a full-size `click`
+For fixed pads, use this pattern instead: layer a full-size `click`
 view with `mousePosition`, `press`, and `release` actions, plus a `hover` view
 that updates the same mouse-position variable. Let JavaScript store a
 `dragging` flag, convert the reported mouse coordinates into the control value,
@@ -588,8 +587,8 @@ must move smoothly, draw it in a `vector` view from bound positions instead.
 }
 ```
 
-The script can keep a binding as an IVG/IMPD list string. BeatSpace uses this
-pattern for point, constellation, and flare rendering:
+The script can keep a binding as an IVG/IMPD list string, for example a list
+of points:
 
 ```javascript
 script.points = "[[0,120,80,yes,no],[1,160,96,yes,no]]";
@@ -650,9 +649,8 @@ available through:
   `inputAction` on Enter, and `outputVariable` or `outputArray`. See
   `JSConsole.mtscript`.
 
-BeatSpace carries a Microtonic 3.4 workaround comment for modifier detection:
-no more than one key modifier is flagged there, so modifier combinations should
-be treated cautiously. If modifiers matter, give each modifier its own click
+Microtonic never flags more than one key modifier, so treat modifier
+combinations cautiously. If modifiers matter, give each modifier its own click
 mask and choose an explicit priority order.
 
 ### Click Mask Dispatch
@@ -676,8 +674,7 @@ Consequences:
 - `down` / `up` are hit-tracking enter/leave masks. They are not extra
   press-drag callbacks.
 
-For a press-drag-release pad, follow BeatSpace and use the masks that define
-that interaction:
+For a press-drag-release pad, use the masks that define that interaction:
 
 ```cushy
 {
