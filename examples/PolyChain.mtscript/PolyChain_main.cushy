@@ -327,7 +327,7 @@ autoexecs: {
                         bounds: { 0, 0, 320, 20 }
                         font: { ivgfont: "sans-serif", size: 11, color: "@barTextColor" }
                         align: "middle center"
-                        text: "OUT OF SYNC - showing last generated chain, not playback"
+                        text: "OUT OF SYNC - Capture or edit a loop to write the chain"
                     }
                 }
             }
