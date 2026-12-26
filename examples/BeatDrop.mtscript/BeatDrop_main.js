@@ -13,7 +13,7 @@
 // When a piece locks, the bottom-16 grid is recomputed into the currently selected
 // pattern, so the sound comes from Microtonic's own sequencer (no triggerChannel
 // sound effects). The script never touches transport: press play in Microtonic or
-// your DAW yourself. A playhead row shows the playing step while it runs.
+// your DAW yourself. A playhead row shows the playing step while that pattern plays.
 //
 // A row full across all 8 channels clears (with a white strobe) and the rows above
 // drop down; it's game over when a new piece can't spawn.
@@ -75,8 +75,9 @@
 			cells: '[]',
 			ghostCells: '[]',
 			nextCells: '[]',
-			playRow: '-1',			// board row that plays, -1 = not playing
-			patternText: 'A',		// pattern slot being written / played
+			playRow: '-1',			// board row that plays, -1 = BeatDrop's pattern is not playing
+			patternText: 'A',		// the selected pattern, which the next write goes to
+			writtenSlot: '',		// program and pattern of the last write (see slotOf)
 			linesText: '0',
 			loopText: '1',			// dynamic pattern length (steps that actually play)
 			statusText: '',
@@ -99,6 +100,9 @@
 
 	// 0..11 -> A..L (Microtonic pattern labels)
 	function patternLetter(index) { return String.fromCharCode(65 + index); }
+
+	// Identifies a pattern of the current program.
+	function slotOf(pattern) { return selected('program') + ':' + pattern; }
 
 	// A piece is falling: not game over, not paused, not waiting for a line-clear strobe.
 	function isRunning() { return beatdrop.cur && !beatdrop.gameOver && !beatdrop.paused; }
@@ -182,16 +186,16 @@
 	}
 
 	/*
-		Writes the bottom 16 rows into the selected pattern without touching play/stop. Only called on lock, new game
-		and reload, never per frame.
+		Writes the bottom 16 rows into the selected pattern without touching play/stop. Only called on lock and new
+		game, never per frame.
 
-		Every write saves an undo point first. The collapsing label merges new game, reload and drops into one undo item
-		that restores the pattern from before BeatDrop. Saving on every write, rather than tracking it in JS, stays
-		correct after an undo, which rewinds the document but not our JS state.
+		Every write saves an undo point first. A new game starts an undo item, and the collapsing label merges its drops
+		into it, so one undo restores the pattern from before the game. Saving on every write, rather than tracking it
+		in JS, stays correct after an undo, which rewinds the document but not our JS state.
 	*/
-	function writePattern() {
+	function writePattern(startsGame) {
 		var pi = selected('pattern');
-		saveUndo('BeatDrop on Pattern ' + patternLetter(pi), true);
+		saveUndo('BeatDrop on Pattern ' + patternLetter(pi), !startsGame);
 		var preset = getElement('preset');
 		var pat = preset.patterns[pi];
 		// Break the chain around this pattern so it loops in isolation, even after
@@ -223,7 +227,7 @@
 		preset.modified = true;
 		setElement('preset', preset);
 
-		beatdrop.patternText = patternLetter(pi);
+		beatdrop.writtenSlot = slotOf(pi);
 		beatdrop.loopText = '' + pat.steps;
 	}
 
@@ -319,7 +323,9 @@
 	function updatePlayhead() {
 		var visuals = getElement('visuals');
 		var playing = visuals.isPlaying;
-		beatdrop.playRow = '' + (playing ? rowForStep(visuals.currentStep) : -1);
+		// The board is the pattern it was last written to, so other patterns get no playhead.
+		var onBoard = playing && slotOf(visuals.currentPattern) === beatdrop.writtenSlot;
+		beatdrop.playRow = '' + (onBoard ? rowForStep(visuals.currentStep) : -1);
 		// "PRESS PLAY" footer: hidden once transport runs; blinks (~1s) while the
 		// game is actively running but stopped; steady otherwise (paused / over).
 		if (playing) {
@@ -332,6 +338,7 @@
 	}
 
 	function tick() {
+		beatdrop.patternText = patternLetter(selected('pattern'));
 		updatePlayhead();
 
 		if (beatdrop.clearing) {
@@ -403,7 +410,7 @@
 		beatdrop.flashRows = '[]';
 		beatdrop.bag = [];
 		rollNext();
-		writePattern();				// clears the pattern (you control play/stop in Microtonic)
+		writePattern(true);			// clears the pattern (you control play/stop in Microtonic)
 		spawn();
 	}
 
@@ -461,9 +468,9 @@
 		if (beatdrop.board.length === 0) {
 			newGame();
 		} else {
-			// A line-clear strobe that was under way finishes on the next tick.
+			// A zoom or a reopened window goes on with the game. The pattern is written when the next piece locks, and
+			// a line-clear strobe that was under way finishes on the next tick.
 			beatdrop.lastDrop = Date.now();
-			writePattern();			// resync Microtonic with the current grid
 		}
 		render();
 		beatdrop.dirty = false;
